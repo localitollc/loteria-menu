@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lotería — Menu</title>
+<link rel="stylesheet" href="/static/fonts.css">
+<link rel="stylesheet" href="/static/display.css">
+</head>
+<body>
+<div id="viewport">
+  <div id="stage" aria-live="polite">
+    <div id="boot">
+      <div class="boot-mark">Lotería!</div>
+      <div class="boot-sub">Cargando el menú… · Loading menu…</div>
+    </div>
+  </div>
+</div>
+<div id="measure" aria-hidden="true"></div>
+<!-- background music player (a static media tag so kiosk browsers allow autoplay) -->
+<video id="bgm" playsinline preload="auto" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none"></video>
+<div id="tapToPlay" hidden>Press OK on the remote to start the music · Presione OK para la música</div>
+<script src="/static/display.js"></script>
+</body>
+</html>

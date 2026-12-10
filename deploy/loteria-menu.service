@@ -1,0 +1,18 @@
+# systemd unit — runs the menu server at boot and restarts it if it ever stops.
+# Install:  sudo cp deploy/loteria-menu.service /etc/systemd/system/ && sudo systemctl enable --now loteria-menu
+[Unit]
+Description=Loteria digital menu board
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/loteria-menu
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
