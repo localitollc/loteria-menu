@@ -1,5 +1,5 @@
 /* Service worker: lets the TV keep showing the last menu (with photos) during internet or server outages. */
-const CACHE = 'loteria-display-v2';
+const CACHE = 'loteria-display-v3';
 const SHELL = ['/display', '/static/display.css', '/static/display.js', '/static/fonts.css', '/static/img/logo-placeholder.svg'];
 
 self.addEventListener('install', (e) => {
@@ -26,7 +26,7 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin === location.origin && (url.pathname === '/display' || url.pathname.startsWith('/static/') || url.pathname.startsWith('/api/display/'))) {
     // network-first, fall back to the cached copy
-    e.respondWith(fetch(e.request).then((res) => {
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
       return res;
     }).catch(() => caches.match(e.request, { ignoreSearch: url.pathname === '/display' })));

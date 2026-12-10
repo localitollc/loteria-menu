@@ -231,9 +231,9 @@
       var el2 = el('div', 'flyby ' + kind, kind === 'santa' ? santaSvg() : kind === 'bats' ? batsSvg() : reyesSvg());
       host.appendChild(el2);
       el2.addEventListener('animationend', function (e) { if (e.target === el2) el2.remove(); });
-      flyTimer = setTimeout(run, 45000);
+      flyTimer = setTimeout(run, 30000);
     }
-    flyTimer = setTimeout(run, 6000);
+    flyTimer = setTimeout(run, 3000);
   }
 
   var snowRAF = null;
@@ -498,7 +498,7 @@
       '<img class="jm-logo" src="' + esc(def.logo) + '" alt="J-Mart">' +
       '<div class="jm-text"><div class="kicker">' + esc(state.lang === 'es' ? 'Justo enfrente' : 'Right across the street') + '</div>' +
       '<p>' + esc(P(def.body)) + '</p>' + (es ? '<p class="es">' + esc(es) + '</p>' : '') + '</div>'));
-    box.appendChild(el('div', 'arrow', '&rarr;'));
+    box.appendChild(el('div', 'arrow left', '&larr;'));
     s.appendChild(box);
     return { el: s, title: def.title, kind: 'jmart' };
   }
@@ -513,7 +513,7 @@
       (P(def.body) ? '<p>' + esc(P(def.body)) + '</p>' : '') + (bes ? '<p class="es">' + esc(bes) + '</p>' : '') +
       (def.priceText ? '<div class="price">' + esc(def.priceText) + '</div>' : ''));
     box.appendChild(c);
-    if (jmart) box.appendChild(el('div', 'arrow', '&rarr;'));
+    if (jmart) box.appendChild(el('div', 'arrow left', '&larr;'));
     s.appendChild(box);
     return { el: s, title: def.title, kind: jmart ? 'jmart' : 'promo' };
   }
@@ -644,8 +644,15 @@
 
   // ---------------- data & resilience ----------------
   function setNet() { var n = stage.querySelector('footer .net'); if (n) n.classList.toggle('offline', !state.online); }
+  var bootAppVersion = null;
+  function checkAppVersion(v) {
+    if (!v || PREVIEW) return;
+    if (bootAppVersion === null) { bootAppVersion = v; return; }
+    if (v !== bootAppVersion) setTimeout(function () { location.reload(); }, 1500); // new app deployed: load the new code
+  }
   function accept(p) {
     if (!p || !p.slides) return;
+    checkAppVersion(p.appVersion);
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(p)); } catch (e) { /* storage full or unavailable */ }
     if (!state.payload) { state.payload = p; startRotation(); }
     else if (p.version !== state.payload.version) state.pending = p;
@@ -666,7 +673,7 @@
   function listen() {
     if (!window.EventSource) return;
     var es = new EventSource('/api/display/' + SCREEN + '/events');
-    es.addEventListener('hello', function (e) { state.online = true; setNet(); try { var v = JSON.parse(e.data).version; if (!state.payload || v !== state.payload.version) load(); } catch (x) { /* ignore */ } });
+    es.addEventListener('hello', function (e) { state.online = true; setNet(); try { checkAppVersion(JSON.parse(e.data).appVersion); var v = JSON.parse(e.data).version; if (!state.payload || v !== state.payload.version) load(); } catch (x) { /* ignore */ } });
     es.addEventListener('update', function () { load(); });
     es.addEventListener('music', function () { musicLoad(); });
     es.onerror = function () { state.online = false; setNet(); };

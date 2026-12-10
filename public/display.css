@@ -194,7 +194,7 @@ footer .net.offline { background: var(--secondary); box-shadow: 0 0 0 3px rgba(0
 .lang-en .es, .lang-en .name-es, .lang-en .cat-es { display: none !important; }
 .lang-es .en-only { display: none !important; }
 
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
 
 #tapToPlay { position: fixed; right: 2vw; bottom: 8vh; z-index: 50; background: rgba(0,0,0,.82); color: #fff; font-family: var(--font-heading); font-size: 2.2vh; padding: 1vh 1.6vw; border-radius: 1vh; border: 2px solid var(--secondary); }
 
@@ -256,7 +256,7 @@ footer .net.offline { background: var(--secondary); box-shadow: 0 0 0 3px rgba(0
 /* J-Mart slide with its logo */
 .jm-brand .promo { background: radial-gradient(ellipse at 50% 45%, #F19BBE 0%, #D9709A 55%, #A9345F 100%) !important; border: 0; align-items: center; justify-content: center; }
 .jm-brand .content { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 1500px; padding: 40px; }
-.jm-brand .jm-logo { width: 1150px; max-width: 100%; -webkit-mask-image: radial-gradient(ellipse 72% 80% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 72% 80% at 50% 50%, #000 62%, transparent 100%); }
+
 .jm-brand .kicker { color: #fff; background: #C4161C; display: inline-block; padding: 6px 22px; border-radius: 999px; margin-top: 8px; }
 .jm-brand p { color: #fff; font-weight: 700; text-shadow: 0 2px 6px rgba(90, 0, 30, .6); margin-top: 16px; }
 .jm-brand p.es { color: #fff6fa; }
@@ -274,7 +274,7 @@ footer .net.offline { background: var(--secondary); box-shadow: 0 0 0 3px rgba(0
 .festive .fav .body { flex-wrap: wrap; }
 .festive .fav .nm { font-size: 38px; }
 .festive .fav .pr { font-size: 40px; }
-.jm-brand .jm-logo { -webkit-mask-image: radial-gradient(ellipse 58% 70% at 50% 50%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 58% 70% at 50% 50%, #000 55%, transparent 100%); }
+
 
 .brand { min-width: 0; flex: 1 1 auto; }
 .brand-tag { overflow: hidden; text-overflow: ellipsis; }
@@ -324,3 +324,12 @@ footer .net.offline { background: var(--secondary); box-shadow: 0 0 0 3px rgba(0
 .theme-ov.pos-bottom-left { bottom: 0; left: 0; width: 200px; }
 .theme-ov.pos-bottom-right { bottom: 0; right: 0; width: 200px; }
 .theme-ov.pos-center { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 600px; }
+
+.jm-brand .jm-logo { width: 1150px; max-width: 100%; -webkit-mask-image: none; mask-image: none; filter: drop-shadow(0 10px 18px rgba(90, 0, 30, .35)); }
+/* J-Mart is across the street: the arrow sits on the left and points left */
+.jm-brand .arrow, .jmart .arrow.left { right: auto; left: 70px; animation: nudgeLeft 2.4s ease-in-out infinite; }
+@keyframes nudgeLeft { 0%,100% { transform: translate(0, -50%); } 50% { transform: translate(-24px, -50%); } }
+/* flybys start off-screen, so a paused or blocked animation never leaves them parked on the logo */
+.flyby { transform: translateX(2100px); }
+.jm-brand .content p { max-width: none; font-size: 36px; }
+.jm-brand .content p.es { font-size: 30px; }
