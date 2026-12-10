@@ -107,7 +107,7 @@ function buildCatalogView(S, screenSettings) {
     }
 
     const imgId = ov.image_file ? null : (J(first.image_ids, [])[0] || visibleItems.map((i) => J(i.image_ids, [])[0]).find(Boolean));
-    const descEn = ov.desc_en || first.description || '';
+    const descEn = ov.desc_en || i18n.descEn(family) || first.description || '';
     const descEs = ov.desc_es || i18n.descEs(family) || descEn;
     cards.set(family, {
       id: family, itemIds: visibleItems.map((i) => i.id), role: first.role,
@@ -256,7 +256,7 @@ function build(screen) {
 
   if (slideTypes.includes('jmart') && disp.showJmartSlide) {
     const jm = S.jmart;
-    slides.push({ type: 'jmart', id: 'jmart', title: T(jm.title_en, jm.title_es), body: T(jm.body_en, jm.body_es), image: uploadUrl(jm.imageFile), everyNSlides: jm.everyNSlides });
+    slides.push({ type: 'jmart', id: 'jmart', title: T(jm.title_en, jm.title_es), body: T(jm.body_en, jm.body_es), image: uploadUrl(jm.imageFile), logo: jm.logoUrl || null, everyNSlides: jm.everyNSlides });
   }
 
   const logo = B.logoFile ? uploadUrl(B.logoFile)
@@ -269,7 +269,7 @@ function build(screen) {
     display: disp, hours: S.hours, timezone: config.timezone,
     categories: categories.map((c) => ({ id: c.id, name: c.name, cardIds: c.cards.map((x) => x.id) })),
     cards: Object.fromEntries([...cards.values()].map((c) => [c.id, publicCard(c)])),
-    slides, ui: i18n.UI,
+    slides, ui: i18n.UI, themes: require('../themes').payload(),
     demo: config.demoMode,
   };
   const version = crypto.createHash('sha1').update(JSON.stringify(payload)).digest('hex').slice(0, 16);

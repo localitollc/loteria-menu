@@ -73,10 +73,27 @@ const DEFAULTS = {
   },
   jmart: {
     title_en: 'Visit J-Mart!', title_es: '¡Visita J-Mart!',
-    body_en: 'Right across the street at 126 W Innes St — snacks, drinks & essentials.',
-    body_es: 'Justo enfrente en 126 W Innes St — botanas, bebidas y más.',
+    body_en: 'Ramen bar & mini Asian market at 126 W Innes St.',
+    body_es: 'Bar de ramen y mini mercado asiático en 126 W Innes St.',
     imageFile: '',
+    logoUrl: '/static/img/jmart-logo.png',
     everyNSlides: 6,
+  },
+  themes: {
+    mode: 'calendar',            // calendar = switch by date | fixed = always use `fixed`
+    fixed: 'classic',
+    fallback: 'classic',         // used on dates the calendar doesn't cover
+    calendar: [                  // MM-DD ranges (may wrap over New Year). First match wins. "easter±N" = days from Easter Sunday.
+      { theme: 'valentines', from: '02-01', to: '02-14' },
+      { theme: 'easter', from: 'easter-14', to: 'easter+1' },
+      { theme: 'summer', from: '06-01', to: '08-31' },
+      { theme: 'patrias', from: '09-01', to: '09-16' },
+      { theme: 'hispanidad', from: '09-17', to: '10-15' },
+      { theme: 'halloween', from: '10-16', to: '10-27' },
+      { theme: 'muertos', from: '10-28', to: '11-02' },
+      { theme: 'fall', from: '11-03', to: '11-30' },
+      { theme: 'navidad', from: '12-01', to: '01-06' },
+    ],
   },
   music: {
     enabled: true,               // plays only when you have uploaded songs

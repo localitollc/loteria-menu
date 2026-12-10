@@ -24,23 +24,40 @@ const NAMES = {
   'pina': 'Piña', 'coca 1/2 lt': 'Coca 1/2 Lt', 'jamaica': 'Jamaica', 'horchata': 'Horchata', 'limonada': 'Limonada',
 };
 
+// Lotería's own short menu-board descriptions (from the current TV menu). Used instead of Square's longer text;
+// can still be overridden per item in the dashboard.
+const DESCRIPTIONS_EN = {
+  'taco': 'Double soft corn tortillas, meat, onion, cilantro, grilled onions, cactus and lime. Add cheese $1.',
+  'quesabirria': 'Crispy cheesy birria tacos with consomé.',
+  'mulita': 'Crispy tortillas, cheese, meat, onion, cilantro, guacamole.',
+  'birria ramen': 'Birria, consomé & noodles plus 2 quesabirria tacos.',
+  'torta': 'Telera bread, meat, beans, cheese, lettuce, tomato, onion, avocado, jalapeños, mayo and crema.',
+  'torta cubana': 'Torta with ham, sausage and chorizo.',
+  'burrito': 'Rice, beans, meat, lettuce, tomato, onion, cilantro, guacamole, sour cream, cheese.',
+  'burrito bowl': 'Rice, beans, meat, lettuce, tomato, onion, cilantro, guacamole, sour cream, cheese.',
+  'quesadilla': 'Flour tortilla, cheese, meat, salad or rice & beans.',
+  'tamal': 'Slow-cooked chicken in green OR red salsa encased in steamed corn masa.',
+  'esquite': 'Sweet corn, mayo, cotija, chili powder; add Takis powder $1.',
+  'acp': 'Garlic chicken, rice, melted queso; grilled onion.',
+};
+
 const DESCRIPTIONS_ES = {
-  'taco': 'Tacos callejeros en doble tortilla de maíz con tu carne favorita, cebolla y cilantro. Cebolla asada, nopal y limón al lado.',
-  'mulita': 'Dos tortillas doradas con queso derretido, tu carne, cebolla, cilantro y guacamole. Con cebolla asada, nopal y chile serrano.',
-  'quesabirria': 'Tacos dorados de maíz con queso derretido y birria o pollo. La orden de cuatro incluye consomé para remojar.',
-  'acp': 'Pollo sazonado sobre arroz mexicano con queso derretido. Incluye tres tortillas de harina.',
-  'torta': 'Telera tostada con tu carne, frijoles, queso asadero, lechuga, tomate, cebolla, aguacate, jalapeños, mayonesa y crema.',
-  'torta cubana': 'Telera tostada con jamón, salchicha y chorizo, frijoles, queso asadero, verduras, aguacate, jalapeños, mayonesa y crema.',
+  'taco': 'Doble tortilla de maíz, carne, cebolla, cilantro, cebolla asada, nopal y limón. Queso extra $1.',
+  'mulita': 'Tortillas doradas, queso, carne, cebolla, cilantro, guacamole.',
+  'quesabirria': 'Tacos de birria dorados con queso y consomé.',
+  'acp': 'Pollo al ajo, arroz, queso derretido; cebolla asada.',
+  'torta': 'Pan telera, carne, frijoles, queso, lechuga, tomate, cebolla, aguacate, jalapeños, mayonesa y crema.',
+  'torta cubana': 'Torta con jamón, salchicha y chorizo.',
   'bottle mexican soda': 'Refresco mexicano en botella de vidrio. Elige tu sabor.',
-  'tamal': 'Tamal de pollo con masa de maíz suave, en salsa roja o salsa verde.',
-  'esquite': 'Elote desgranado con mayonesa y queso cotija. Sencillo con chile en polvo o Takiesquite con Takis.',
-  'quesadilla': 'Quesadilla de harina de 10 pulgadas con queso asadero y tu carne. Con ensalada o arroz y frijoles.',
-  'birria raman': 'Ramen Tapatío en consomé de birria con birria jugosa y dos quesabirrias para remojar.',
-  'birria ramen': 'Ramen Tapatío en consomé de birria con birria jugosa y dos quesabirrias para remojar.',
+  'tamal': 'Pollo cocido a fuego lento en salsa verde O roja, envuelto en masa de maíz al vapor.',
+  'esquite': 'Elote, mayonesa, cotija, chile en polvo; polvo de Takis $1.',
+  'quesadilla': 'Tortilla de harina, queso, carne, ensalada o arroz y frijoles.',
+  'birria raman': 'Birria, consomé y fideos más 2 tacos de quesabirria.',
+  'birria ramen': 'Birria, consomé y fideos más 2 tacos de quesabirria.',
   'agua fresca': 'Agua fresca de la casa: Jamaica, Horchata, Piña o Limonada.',
   'side': 'Arroz, frijoles, salsas, consomé, guacamole o queso.',
-  'burrito': 'Burrito grande de 14 pulgadas con tu carne, arroz, frijoles, queso, lechuga, tomate, cebolla, cilantro, guacamole y crema.',
-  'burrito bowl': 'Todo lo del burrito, servido en bowl.',
+  'burrito': 'Arroz, frijoles, carne, lechuga, tomate, cebolla, cilantro, guacamole, crema, queso.',
+  'burrito bowl': 'Arroz, frijoles, carne, lechuga, tomate, cebolla, cilantro, guacamole, crema, queso.',
   'bottle water': 'Agua embotellada.',
 };
 
@@ -70,6 +87,7 @@ const UI = {
 const key = (s) => stripAccents(String(s || '')).toLowerCase().trim();
 function es(text) { return NAMES[key(text)] || null; }
 function descEs(family) { return DESCRIPTIONS_ES[family] || null; }
+function descEn(family) { return DESCRIPTIONS_EN[family] || null; }
 function shortEn(text) { return SHORT_EN[key(text)] || text; }
 
-module.exports = { es, descEs, shortEn, UI, NAMES };
+module.exports = { es, descEs, descEn, shortEn, UI, NAMES };

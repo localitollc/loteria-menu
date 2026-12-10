@@ -197,3 +197,130 @@ footer .net.offline { background: var(--secondary); box-shadow: 0 0 0 3px rgba(0
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 #tapToPlay { position: fixed; right: 2vw; bottom: 8vh; z-index: 50; background: rgba(0,0,0,.82); color: #fff; font-family: var(--font-heading); font-size: 2.2vh; padding: 1vh 1.6vw; border-radius: 1vh; border: 2px solid var(--secondary); }
+
+/* ================= Festive themes (Navidad, Muertos, Patrias, Valentine's, Easter, Summer, Hispanidad, Halloween, Fall) ================= */
+.festive { --card-gap: 12px; }
+.festive .snow { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 0; pointer-events: none; }
+.festive::before { background: radial-gradient(1100px 700px at 50% 40%, var(--surface), transparent 75%); }
+.lights .bulb { animation: twinkle 2.4s ease-in-out infinite; }
+@keyframes twinkle { 0%,100% { opacity: 1; filter: drop-shadow(0 0 6px currentColor); } 50% { opacity: .55; filter: none; } }
+.orn { position: absolute; top: 20px; z-index: 3; transform-origin: top center; animation: swing 5s ease-in-out infinite; pointer-events: none; }
+.orn-l1 { left: 4px; } .orn-l2 { left: 44px; animation-delay: -1.5s; }
+.orn-r1 { right: 44px; animation-delay: -.8s; } .orn-r2 { right: 4px; animation-delay: -2.3s; }
+@keyframes swing { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.deco-tree { position: absolute; right: 6px; bottom: 2px; z-index: 3; pointer-events: none; }
+.deco-tree svg { width: 104px; height: 104px; }
+.deco-gifts { position: absolute; left: 8px; bottom: 4px; z-index: 3; pointer-events: none; }
+.deco-gifts svg { width: 92px; height: 64px; }
+.festive header.top { padding: 0 110px; }
+.festive .logo { background: #fff; }
+.festive .brand-name { color: var(--title); text-shadow: 0 3px 0 var(--tag-text); }
+.festive .brand-tag { color: #fff; }
+.festive .slide-title { color: var(--title); }
+.festive .dots i.on { background: var(--title); }
+.festive .slide { padding-left: 96px; padding-right: 96px; }
+/* category + items: yellow titles, white descriptions, tan price tags like the printed board */
+.festive .cat-head { border-bottom: 2px solid var(--rule); }
+.festive .cat-name { color: var(--title); font-weight: 800; letter-spacing: .02em; font-size: 34px; }
+.festive .cat-no { background: var(--tag); color: var(--tag-text); font-family: 'Poppins', sans-serif; font-weight: 800; }
+.festive .card { background: var(--card-bg); border: 1px solid var(--rule); box-shadow: none; }
+.festive .name { color: var(--title); font-weight: 800; font-size: 32px; letter-spacing: 0; }
+.festive .name-es { color: var(--muted); font-size: 22px; font-weight: 600; }
+.festive .desc { color: #fff; font-weight: 600; font-size: 18px; -webkit-line-clamp: 3; }
+.festive .price-solo, .festive .chip .p, .festive .rows .r .p { color: var(--tag-text); }
+.festive .price-solo { background: var(--tag); padding: 4px 12px; border-radius: 6px; font-size: 34px; font-family: 'Poppins', sans-serif; }
+.festive .chip { background: var(--tag); border: 0; border-radius: 8px; }
+.festive .chip .q { color: var(--tag-text); }
+.festive .chip .p { font-family: 'Poppins', sans-serif; font-size: 26px; }
+.festive .rows .r { color: #fff; font-family: 'Poppins', sans-serif; font-size: 20px; }
+.festive .rows .r .p { background: var(--tag); padding: 0 8px; border-radius: 5px; }
+.festive .opts { color: #fff; font-size: 20px; }
+.festive .photo { background: #fff; }
+.festive .photo .ph { color: var(--title); background: radial-gradient(circle at 30% 25%, var(--ph1), var(--bg) 75%); }
+/* footer = "MEAT CHOICES" bar with gold rules */
+.festive footer.bottom { background: transparent; border-top: 2px solid #c9a24a; padding: 0 120px; font-family: 'Poppins', sans-serif; font-weight: 800; }
+.festive footer .meats { font-size: 26px; }
+.festive footer .meats b { color: var(--label); }
+.festive footer .meats span { text-transform: uppercase; }
+.festive footer .ig { display: none; }
+/* favorites / combos / promo in Christmas colors */
+.festive .fav, .festive .combo { background: var(--surface); border: 2px solid var(--rule); }
+.festive .fav .body { border-top-color: var(--tag); }
+.festive .fav .nm, .festive .combo .nm { color: var(--title); font-family: 'Poppins', sans-serif; }
+.festive .fav .pr, .festive .combo .pr .now { color: var(--tag-text); background: var(--tag); padding: 6px 14px; border-radius: 8px; font-family: 'Poppins', sans-serif; }
+.festive .fav .pr small { color: var(--tag-text); }
+.festive .promo { background: linear-gradient(135deg, var(--surface), var(--bg)); border: 3px solid var(--rule); }
+.festive .promo h2 { color: var(--title); }
+.festive .promo .price { background: var(--tag); color: var(--tag-text); }
+
+/* J-Mart slide with its logo */
+.jm-brand .promo { background: radial-gradient(ellipse at 50% 45%, #F19BBE 0%, #D9709A 55%, #A9345F 100%) !important; border: 0; align-items: center; justify-content: center; }
+.jm-brand .content { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 1500px; padding: 40px; }
+.jm-brand .jm-logo { width: 1150px; max-width: 100%; -webkit-mask-image: radial-gradient(ellipse 72% 80% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 72% 80% at 50% 50%, #000 62%, transparent 100%); }
+.jm-brand .kicker { color: #fff; background: #C4161C; display: inline-block; padding: 6px 22px; border-radius: 999px; margin-top: 8px; }
+.jm-brand p { color: #fff; font-weight: 700; text-shadow: 0 2px 6px rgba(90, 0, 30, .6); margin-top: 16px; }
+.jm-brand p.es { color: #fff6fa; }
+.jm-brand .arrow { color: #FFD21F; text-shadow: 0 4px 10px rgba(90, 0, 30, .5); }
+
+/* badge sits above the name instead of covering it */
+.card.has-badge { padding-top: 24px; margin-top: 4px; }
+.badge { max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
+.fav .badge .es { display: none; }
+.festive .slide-title { font-size: 36px; max-width: none; white-space: nowrap; line-height: 1.05; }
+.festive .slide-title .es { font-size: 22px; }
+.festive .fav .body { justify-content: space-between; align-items: flex-end; min-height: 150px; }
+.festive footer .meats b i { display: none; }
+.festive footer .meats { font-size: 25px; gap: 8px; }
+.festive .fav .body { flex-wrap: wrap; }
+.festive .fav .nm { font-size: 38px; }
+.festive .fav .pr { font-size: 40px; }
+.jm-brand .jm-logo { -webkit-mask-image: radial-gradient(ellipse 58% 70% at 50% 50%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 58% 70% at 50% 50%, #000 55%, transparent 100%); }
+
+.brand { min-width: 0; flex: 1 1 auto; }
+.brand-tag { overflow: hidden; text-overflow: ellipsis; }
+.top-right { flex: none; }
+.slide-title { white-space: nowrap; max-width: none; }
+
+/* flybys: Santa crosses right-to-left across the top; the Reyes Magos ride left-to-right behind the star */
+.sky { position: absolute; left: 0; right: 0; top: 0; height: 200px; z-index: 1; pointer-events: none; overflow: hidden; }
+.flyby { position: absolute; will-change: transform; }
+.flyby.santa { top: 34px; left: 0; animation: flyLeft 16s linear forwards; }
+.flyby.santa svg { width: 400px; height: 79px; filter: drop-shadow(0 0 6px rgba(255, 220, 150, .35)); }
+.flyby.reyes { top: 52px; left: 0; animation: rideRight 24s linear forwards; }
+.flyby.reyes svg { width: 420px; height: 92px; filter: drop-shadow(0 0 8px rgba(255, 210, 31, .35)); }
+@keyframes flyLeft { 0% { transform: translate(1960px, 30px); } 50% { transform: translate(760px, -6px); } 100% { transform: translate(-460px, 26px); } }
+@keyframes rideRight { from { transform: translateX(-460px); } to { transform: translateX(1960px); } }
+.sil .legs-a { animation: legA .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: top center; }
+.sil .legs-b { animation: legA .5s ease-in-out infinite alternate-reverse; transform-box: fill-box; transform-origin: top center; }
+.reyes .legs-a, .reyes .legs-b { animation-duration: .9s; }
+@keyframes legA { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+.reyes .star { animation: starGlow 1.6s ease-in-out infinite; }
+@keyframes starGlow { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
+
+/* seasonal decoration motion */
+.festive .spin { transform-origin: 60px 60px; animation: spin 30s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.festive .glow, .festive .flame { animation: flicker 1.8s ease-in-out infinite; }
+@keyframes flicker { 0%,100% { opacity: 1; } 45% { opacity: .65; } 60% { opacity: .9; } }
+.bats .wing { transform-box: fill-box; transform-origin: right center; animation: flap .25s ease-in-out infinite alternate; }
+.bats .wing.r { transform-origin: left center; }
+@keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(.35); } }
+.flyby.bats { top: 30px; left: 0; animation: flyLeft 12s linear forwards; }
+.flyby.bats svg { width: 420px; height: 110px; filter: drop-shadow(0 0 6px rgba(255, 117, 24, .35)); }
+.deco-tree.sun svg, .deco-tree.candles svg { width: 110px; height: 110px; }
+.deco-gifts svg { width: auto; height: 62px; max-width: 112px; }
+/* uploaded theme packs */
+.theme-bg { position: absolute; inset: 0; z-index: 0; background-size: cover; background-position: center; }
+.theme-bg .theme-dim { position: absolute; inset: 0; background: #000; }
+.theme-ov { position: absolute; z-index: 0; pointer-events: none; }
+.theme-ov.above { z-index: 6; }
+.theme-ov.pos-full { inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
+.theme-ov.pos-top { top: 0; left: 0; width: 1920px; }
+.theme-ov.pos-bottom { bottom: 0; left: 0; width: 1920px; }
+.theme-ov.pos-left { left: 0; top: 0; height: 1080px; width: auto; }
+.theme-ov.pos-right { right: 0; top: 0; height: 1080px; width: auto; }
+.theme-ov.pos-top-left { top: 0; left: 0; width: 200px; }
+.theme-ov.pos-top-right { top: 0; right: 0; width: 200px; }
+.theme-ov.pos-bottom-left { bottom: 0; left: 0; width: 200px; }
+.theme-ov.pos-bottom-right { bottom: 0; right: 0; width: 200px; }
+.theme-ov.pos-center { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 600px; }

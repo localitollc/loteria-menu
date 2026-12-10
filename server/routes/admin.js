@@ -32,6 +32,7 @@ router.post('/logout', (req, res) => { auth.clearSession(res); res.json({ ok: tr
 
 router.use(auth.requireAdmin);
 router.use(require('../music').adminRouter);
+router.use(require('../themes').router);
 router.get('/session', (req, res) => res.json({ ok: true }));
 router.put('/password', json, ah(async (req, res) => {
   const { current, next } = req.body || {};

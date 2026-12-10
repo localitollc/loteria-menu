@@ -599,6 +599,7 @@
       var cur = h('input', { type: 'password', placeholder: 'Current password' }), nx = h('input', { type: 'password', placeholder: 'New password (8+ characters)' });
       view.appendChild(h('div', { class: 'card' }, h('h2', null, 'Dashboard password'), h('div', { class: 'grid g3' }, cur, nx,
         h('button', { class: 'btn primary', onclick: function () { act(api('PUT', '/password', { current: cur.value, next: nx.value }), 'Password changed'); } }, 'Change password'))));
+      view.insertBefore(themesCard(), view.firstChild);
       view.appendChild(aliasCard());
     });
   }
@@ -610,6 +611,68 @@
       add(card, h('div', { class: 'grid g4' }, pat, fam, pack, h('button', { class: 'btn', onclick: function () { act(api('POST', '/aliases', { pattern: pat.value, family: fam.value, pack_count: pack.value }), 'Mapped').then(route); } }, 'Add mapping')));
       if (a.unmapped.length) add(card, h('p', { class: 'small', style: 'margin-top:10px' }, 'Names in your history that no longer match a current item: ', a.unmapped.map(function (u) { return h('span', { class: 'tag' }, (u.item_name || '') + (u.variation_name ? ' | ' + u.variation_name : '') + ' (' + u.n + ')'); })));
       a.aliases.forEach(function (x) { add(card, h('div', { class: 'row small' }, x.pattern + ' → ' + x.family + (x.pack_count ? ' ×' + x.pack_count : ''), h('button', { class: 'btn small bad', onclick: function () { act(api('DELETE', '/aliases', { pattern: x.pattern }), 'Removed').then(route); } }, 'Remove'))); });
+    });
+    return card;
+  }
+
+
+  // ---------- themes ----------
+  function themesCard() {
+    var card = h('div', { class: 'card' }, h('h2', null, 'Themes & seasons'));
+    api('GET', '/themes').then(function (d) {
+      var st = d.settings; var list = d.themes;
+      var nameOf = function (id) { var t = list.filter(function (x) { return x.id === id; })[0]; return t ? t.name : id; };
+      var opts = function (val) { return list.map(function (t) { var o = h('option', { value: t.id }, t.name); o.selected = t.id === val; return o; }); };
+      var save = function (patch, msg) { return act(api('PUT', '/settings/themes', patch), msg || 'Saved').then(function () { route(); }); };
+      add(card, h('p', null, 'Showing today: ', h('b', null, nameOf(d.todayTheme))));
+      var mode = h('select', { onchange: function () { save({ mode: mode.value }); } }, h('option', { value: 'calendar' }, 'Switch automatically by the calendar below'), h('option', { value: 'fixed' }, 'Always use one theme'));
+      mode.value = st.mode;
+      var fixed = h('select', { onchange: function () { save({ fixed: fixed.value }); } }, opts(st.fixed));
+      var fallback = h('select', { onchange: function () { save({ fallback: fallback.value }); } }, opts(st.fallback));
+      add(card, h('div', { class: 'grid g3' }, field('How the theme is chosen', mode), st.mode === 'fixed' ? field('Theme', fixed) : field('Between seasons use', fallback)));
+      // calendar editor
+      var rows = JSON.parse(JSON.stringify(st.calendar || []));
+      var box = h('div', { class: 'grid', style: 'margin-top:10px' });
+      var draw = function () {
+        box.innerHTML = '';
+        rows.forEach(function (r, i) {
+          var sel = h('select', { onchange: function () { r.theme = sel.value; } }, opts(r.theme));
+          add(box, h('div', { class: 'row' }, h('span', { style: 'min-width:0;flex:2' }, sel),
+            h('input', { value: r.from, style: 'max-width:120px', placeholder: 'MM-DD', onchange: function (e) { r.from = e.target.value.trim(); } }), 'to',
+            h('input', { value: r.to, style: 'max-width:120px', placeholder: 'MM-DD', onchange: function (e) { r.to = e.target.value.trim(); } }),
+            h('button', { class: 'btn small', onclick: function () { if (i > 0) { rows.splice(i - 1, 0, rows.splice(i, 1)[0]); draw(); } } }, '↑'),
+            h('button', { class: 'btn small bad', onclick: function () { rows.splice(i, 1); draw(); } }, 'Remove')));
+        });
+      };
+      draw();
+      if (st.mode !== 'fixed') add(card, [h('h3', { style: 'margin-top:12px' }, 'Season calendar'),
+        h('p', { class: 'small muted' }, 'Dates are month-day (12-01 = December 1). Ranges can cross New Year. For Easter use easter-14 / easter+1 (days from Easter Sunday; it moves every year). If dates overlap, the higher row wins.'),
+        box, h('div', { class: 'row', style: 'margin-top:8px' },
+          h('button', { class: 'btn small', onclick: function () { rows.push({ theme: 'classic', from: '01-01', to: '01-31' }); draw(); } }, '+ Add season'),
+          h('button', { class: 'btn small primary', onclick: function () {
+            var bad = rows.filter(function (r) { return !/^(\d\d-\d\d|easter[+-]?\d*)$/.test(r.from) || !/^(\d\d-\d\d|easter[+-]?\d*)$/.test(r.to); });
+            if (bad.length) return toast('Use dates like 12-01, or easter-14', true);
+            save({ calendar: rows }, 'Calendar saved');
+          } }, 'Save calendar'))]);
+      // theme list
+      add(card, h('h3', { style: 'margin-top:14px' }, 'All themes'));
+      add(card, h('table', null, h('tbody', null, list.map(function (t) {
+        return h('tr', null, h('td', null, h('b', null, t.name), t.builtIn ? null : h('span', { class: 'tag accent', style: 'margin-left:6px' }, 'uploaded')),
+          h('td', { class: 'right nowrap' },
+            h('a', { class: 'btn small', href: '/display?theme=' + encodeURIComponent(t.id) + '&preview=1', target: '_blank', rel: 'noopener' }, 'Preview'), ' ',
+            h('a', { class: 'btn small', href: '/api/admin/themes/' + encodeURIComponent(t.id) + '/export' }, 'Download pack'), ' ',
+            t.builtIn ? null : h('button', { class: 'btn small bad', onclick: function () { if (confirm('Delete theme "' + t.name + '"?')) act(api('DELETE', '/themes/' + t.id), 'Deleted').then(route); } }, 'Delete')));
+      }))));
+      // upload
+      var inp = h('input', { type: 'file', accept: '.zip,application/zip', style: 'display:none', onchange: function () {
+        var f = inp.files[0]; if (!f) return;
+        fetch('/api/admin/themes/upload', { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'loteria-admin', 'Content-Type': 'application/zip' }, body: f })
+          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Upload failed'); return j; }); })
+          .then(function (j) { toast('Theme "' + j.name + '" added — put it in the calendar to use it'); route(); }).catch(function (e) { toast(e.message, true); });
+      } });
+      add(card, h('div', { class: 'note', style: 'margin-top:12px' }, h('b', null, 'Make your own theme: '),
+        'click "Download pack" on any theme, edit theme.json, add your own pictures or animated GIFs (like falling snow), zip it and upload it here. Packs hold only settings and images — no code. ',
+        inp, h('button', { class: 'btn primary small', onclick: function () { inp.click(); } }, 'Upload theme pack (.zip)')));
     });
     return card;
   }

@@ -87,6 +87,14 @@ router.get('/media/uploads/:file', (req, res) => {
   res.set('Cache-Control', 'public, max-age=604800').set('X-Content-Type-Options', 'nosniff').sendFile(f);
 });
 
+router.get('/media/themes/:id/:file', (req, res) => {
+  const { id, file } = req.params;
+  if (!/^custom-[a-f0-9]{8}$/.test(id) || !SAFE.test(file)) return res.status(400).end();
+  const f = path.join(config.dataDir, 'themes', id, file);
+  if (!fs.existsSync(f)) return res.status(404).end();
+  res.set('Cache-Control', 'public, max-age=604800').set('X-Content-Type-Options', 'nosniff').sendFile(f);
+});
+
 router.get('/healthz', (req, res) => res.json({ ok: true, time: now() }));
 
 module.exports = { router, payloadFor, clearCache: () => cache.clear(), notifyAll, J };
