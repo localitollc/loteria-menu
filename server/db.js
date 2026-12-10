@@ -138,6 +138,10 @@ CREATE TABLE IF NOT EXISTS webhook_events (
 `;
 
 db.exec(schema);
+// light migrations
+for (const [t, col, type] of [['square_discounts', 'image_file', 'TEXT']]) {
+  if (!db.prepare(`PRAGMA table_info(${t})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${col} ${type}`);
+}
 const cur = db.prepare("SELECT value FROM meta WHERE key='schema_version'").get();
 if (!cur) db.prepare("INSERT INTO meta(key,value) VALUES('schema_version',?)").run(String(SCHEMA_VERSION));
 

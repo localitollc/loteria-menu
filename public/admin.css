@@ -89,3 +89,7 @@ details .grid { margin-top: 10px; }
 .combo-card .price { font-family: 'Barlow Condensed'; font-weight: 700; font-size: 26px; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
 @media (max-width: 640px) { .view { padding: 12px; } .barrow { grid-template-columns: 100px 1fr 56px; } .bar .btn.ghost[href] { display: none; } }
+.ask-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.ask-box{background:#fff;color:#222;border-radius:12px;max-width:420px;width:100%;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.ask-msg{white-space:pre-line;font-size:16px;line-height:1.4;margin-bottom:16px}
+.ask-row{justify-content:flex-end;gap:10px}

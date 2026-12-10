@@ -474,6 +474,34 @@
     s.appendChild(g);
     return { el: s, title: def.title, kind: 'favorites' };
   }
+  function drinksSlide(def) {
+    var p = state.payload; var cards = def.cardIds.map(function (id) { return p.cards[id]; }).filter(function (c) { return c && !c.soldOut; });
+    if (!cards.length) return null;
+    var s = el('div', 'slide drinks-slide');
+    var hes = S(def.headline);
+    s.appendChild(el('div', 'drinks-head enter', '<h2>' + esc(P(def.headline)) + '</h2>' + (hes ? '<div class="es">' + esc(hes) + '</div>' : '')));
+    var g = el('div', 'fav-grid drinks-grid'); g.style.gridTemplateColumns = 'repeat(' + cards.length + ', 1fr)';
+    cards.forEach(function (c, i) {
+      var f = el('div', 'fav enter'); f.style.setProperty('--i', i);
+      var img = el('div', 'img'); var ph = '<div class="ph">' + esc(P(c.name).charAt(0)) + '</div>';
+      if (c.image) { var im = el('img'); im.src = c.image; im.alt = ''; im.onerror = function () { img.innerHTML = ph; }; img.appendChild(im); } else img.innerHTML = ph;
+      f.appendChild(img);
+      var flav = c.prices.length > 1 ? c.prices.filter(function (x) { return !x.soldOut; }).map(function (x) { return P(x.label || x.name || ''); }).filter(Boolean).join(' · ') : '';
+      var es = S(c.name);
+      f.appendChild(el('div', 'body', '<div><div class="nm">' + esc(P(c.name)) + (es ? '<span class="es">' + esc(es) + '</span>' : '') + '</div>' + (flav ? '<div class="flav">' + esc(flav) + '</div>' : '') + '</div>' +
+        '<div class="pr">' + esc(money(minPrice(c))) + '</div>'));
+      g.appendChild(f);
+    });
+    s.appendChild(g);
+    return { el: s, title: def.title, kind: 'drinks' };
+  }
+  function dealBadge(b) {
+    return '<svg class="deal-badge" viewBox="0 0 400 400" aria-hidden="true">' +
+      '<polygon points="' + (function () { var pts = []; for (var i = 0; i < 48; i++) { var r = i % 2 ? 172 : 196, a = Math.PI * 2 * i / 48; pts.push((200 + r * Math.cos(a)).toFixed(1) + ',' + (200 + r * Math.sin(a)).toFixed(1)); } return pts.join(' '); })() + '" fill="var(--secondary)"/>' +
+      '<circle cx="200" cy="200" r="150" fill="none" stroke="var(--bg)" stroke-width="6" stroke-dasharray="4 12" stroke-linecap="round"/>' +
+      '<text x="200" y="215" text-anchor="middle" font-size="' + (b.big.length > 3 ? 104 : b.big.length > 2 ? 128 : 150) + '" font-weight="900" fill="var(--bg)" font-family="var(--font-heading)">' + esc(b.big) + '</text>' +
+      '<text x="200" y="285" text-anchor="middle" font-size="' + (P(b.small).length > 5 ? 40 : 60) + '" font-weight="800" letter-spacing="6" fill="var(--bg)" font-family="var(--font-heading)">' + esc(P(b.small)) + '</text></svg>';
+  }
   function combosSlide(def) {
     var s = el('div', 'slide'); var g = el('div', 'combo-grid'); g.style.gridTemplateColumns = 'repeat(' + def.combos.length + ', 1fr)';
     def.combos.forEach(function (c, i) {
@@ -506,6 +534,7 @@
     if (jmart && def.logo && !def.image) return jmartSlide(def);
     var s = el('div', 'slide' + (jmart ? ' jmart' : '')); var box = el('div', 'promo');
     if (def.image) { var im = el('img', 'bg'); im.src = def.image; im.alt = ''; box.appendChild(im); box.appendChild(el('div', 'shade')); } else box.appendChild(el('div', 'pattern'));
+    if (def.badge && !def.image) { box.classList.add('has-badge-art'); box.appendChild(el('div', 'deal-art enter', dealBadge(def.badge))); }
     var kick = jmart ? (state.lang === 'es' ? 'Justo enfrente' : 'Right across the street') : ({ special: state.lang === 'es' ? 'Especial' : 'Special', event: state.lang === 'es' ? 'Evento' : 'Coming up', discount: state.lang === 'es' ? 'Promoción' : 'Deal' }[def.kind] || (state.lang === 'es' ? 'Promoción' : 'Promotion'));
     var tes = S(def.title); var bes = S(def.body);
     var c = el('div', 'content enter',
@@ -593,6 +622,7 @@
       if (def.type === 'menu') packAdaptive(host).forEach(function (pg) { list.push(menuSlide(pg)); });
       else if (def.type === 'favorites') { var f = favoritesSlide(def); if (f) list.push(f); }
       else if (def.type === 'combos') list.push(combosSlide(def));
+      else if (def.type === 'drinks') { var dk = drinksSlide(def); if (dk) list.push(dk); }
       else if (def.type === 'promo') list.push(promoSlide(def, false));
     });
     var jm = p.slides.filter(function (d) { return d.type === 'jmart'; })[0];

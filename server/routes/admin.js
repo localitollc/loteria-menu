@@ -291,7 +291,12 @@ router.delete('/screens/:id', (req, res) => {
 router.post('/screens/:id/reload', (req, res) => { bus.emit('menu-changed'); res.json({ ok: true }); });
 
 // ---------- discounts from Square ----------
-router.get('/discounts', (req, res) => res.json(db.prepare('SELECT id,name,kind,show_on_display FROM square_discounts ORDER BY name').all()));
+router.get('/discounts', (req, res) => res.json(db.prepare('SELECT id,name,kind,show_on_display,image_file FROM square_discounts ORDER BY name').all()));
+router.put('/discounts/:id/image', json, (req, res) => {
+  const f = req.body && req.body.file ? String(req.body.file) : null;
+  if (f && !/^[\w.-]+\.(jpg|png|webp|gif)$/.test(f)) return res.status(400).json({ error: 'Bad file' });
+  db.prepare('UPDATE square_discounts SET image_file=? WHERE id=?').run(f, req.params.id); changed(); res.json({ ok: true });
+});
 router.put('/discounts/:id', json, (req, res) => { db.prepare('UPDATE square_discounts SET show_on_display=? WHERE id=?').run(req.body && req.body.show ? 1 : 0, req.params.id); changed(); res.json({ ok: true }); });
 
 // ---------- legacy name aliases ----------

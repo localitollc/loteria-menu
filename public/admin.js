@@ -33,6 +33,19 @@
         return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || ('Error ' + r.status)); return j; });
       });
   }
+  function ask(msg, yes) {
+    var bg = document.createElement('div'); bg.className = 'ask-bg';
+    var box = document.createElement('div'); box.className = 'ask-box';
+    var t = document.createElement('div'); t.className = 'ask-msg'; t.textContent = msg;
+    var row = document.createElement('div'); row.className = 'row ask-row';
+    var no = document.createElement('button'); no.className = 'btn'; no.textContent = 'Cancel';
+    var ok = document.createElement('button'); ok.className = 'btn good'; ok.textContent = 'Yes, do it';
+    function close() { bg.remove(); }
+    no.onclick = close; bg.onclick = function (e) { if (e.target === bg) close(); };
+    ok.onclick = function () { close(); yes(); };
+    row.appendChild(no); row.appendChild(ok); box.appendChild(t); box.appendChild(row); bg.appendChild(box);
+    document.body.appendChild(bg); ok.focus();
+  }
   function act(promise, okMsg) { return promise.then(function (r) { if (okMsg) toast(okMsg); return r; }).catch(function (e) { toast(e.message, true); throw e; }); }
   function field(label, input) { return h('label', { class: 'f' }, label, input); }
   function chk(label, checked, onchange) { return h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: checked, onchange: function (e) { onchange(e.target.checked); } }), label); }
@@ -246,12 +259,12 @@
           api('POST', '/combos/' + c.id + '/preview', { price_cents: price }).then(function (p) {
             var d = p.object.item_data; var flav = d.variations.map(function (v) { return v.item_variation_data.name; }).join(', ');
             var msg = (c.square_item_id ? 'Update this combo in Square?' : 'Approve and add this item to Square?') + '\n\n' + d.name + '\nPrice: ' + money(price) + '\nChoices at the register: ' + flav + (d.modifier_list_info ? ' + meat choice' : '') + '\nLocation: Lotería only (J-Mart is not touched).';
-            if (confirm(msg)) go();
+            ask(msg, go);
           }).catch(function (e) { toast(e.message, true); });
         } }, c.status === 'approved' ? 'Save' : 'Approve'),
         c.status !== 'rejected' ? h('button', { class: 'btn bad small', onclick: function () {
-          if (c.square_item_id && writesAllowed && !confirm('Remove from the TV and archive "' + c.name_en + '" in Square? (You can approve it again later.)')) return;
-          api('POST', '/combos/' + c.id + '/reject').then(function (r) { if (r.square && !r.square.ok) toast('Removed from TV, but Square said: ' + r.square.error, true); else toast(r.square ? 'Removed and archived in Square' : 'Rejected'); route(); }).catch(function (e) { toast(e.message, true); });
+          var doReject = function () { api('POST', '/combos/' + c.id + '/reject').then(function (r) { if (r.square && !r.square.ok) toast('Removed from TV, but Square said: ' + r.square.error, true); else toast(r.square ? 'Removed and archived in Square' : 'Rejected'); route(); }).catch(function (e) { toast(e.message, true); }); };
+          if (c.square_item_id && writesAllowed) ask('Remove from the TV and archive "' + c.name_en + '" in Square? (You can approve it again later.)', doReject); else doReject();
         } }, c.status === 'approved' ? 'Remove from TV' : 'Reject') : h('button', { class: 'btn small', onclick: function () { act(api('POST', '/combos/' + c.id + '/reset'), 'Restored').then(route); } }, 'Restore'),
         c.square_item_id ? h('span', { class: 'tag good' }, 'in Square') : null));
   }
@@ -284,10 +297,16 @@
             h('span', { class: 'muted small' }, scheduleText(p)), h('span', { class: 'spacer' }),
             h('button', { class: 'btn small', onclick: function () { view.innerHTML = ''; view.appendChild(promoForm(p, m, scr)); } }, 'Edit'),
             h('button', { class: 'btn small', onclick: function () { p.active = !p.active; act(api('POST', '/promotions', p), 'Saved').then(route); } }, p.active ? 'Pause' : 'Activate'),
-            h('button', { class: 'btn bad small', onclick: function () { if (confirm('Delete this promotion?')) act(api('DELETE', '/promotions/' + p.id), 'Deleted').then(route); } }, 'Delete'))));
+            h('button', { class: 'btn bad small', onclick: function () { ask('Delete this promotion?', function () { act(api('DELETE', '/promotions/' + p.id), 'Deleted').then(route); }); } }, 'Delete'))));
       }) : h('p', { class: 'muted' }, 'No promotions yet.')));
       view.appendChild(h('div', { class: 'card' }, h('h2', null, 'Square discounts'), h('p', { class: 'muted small' }, 'Discounts that exist in your Square account. Tick to advertise one on the TV (e.g. Student Discount).'),
-        disc.map(function (d) { return chk(d.name, !!d.show_on_display, function (v) { act(api('PUT', '/discounts/' + d.id, { show: v }), 'Saved'); }); })));
+        disc.map(function (d) {
+          return h('div', { class: 'row', style: 'align-items:center;gap:10px;margin:6px 0' },
+            chk(d.name, !!d.show_on_display, function (v) { act(api('PUT', '/discounts/' + d.id, { show: v }), 'Saved'); }),
+            d.show_on_display ? (d.image_file ? h('img', { src: '/media/uploads/' + d.image_file, style: 'height:44px;border-radius:6px' }) : h('span', { class: 'muted small' }, 'using the built-in badge picture')) : null,
+            d.show_on_display ? uploadPicker(function (file) { act(api('PUT', '/discounts/' + d.id + '/image', { file: file }), 'Picture saved').then(route); }, d.image_file ? 'Change picture' : 'Add your own picture') : null,
+            d.show_on_display && d.image_file ? h('button', { class: 'btn small', onclick: function () { act(api('PUT', '/discounts/' + d.id + '/image', { file: null }), 'Back to the badge').then(route); } }, 'Use badge') : null);
+        })));
     });
   }
   function scheduleText(p) {
@@ -388,7 +407,7 @@
         d.tracks.length ? h('table', { style: 'margin-top:10px' }, h('tbody', null, d.tracks.map(function (t) {
           return h('tr', null, h('td', null, h('input', { value: t.title, onchange: function (e) { act(api('PUT', '/music/tracks/' + t.id, { title: e.target.value }), 'Renamed'); } })),
             h('td', null, chk('On', !!t.enabled, function (v) { act(api('PUT', '/music/tracks/' + t.id, { enabled: v }), v ? 'Added to rotation' : 'Removed from rotation'); })),
-            h('td', null, h('button', { class: 'btn small bad', onclick: function () { if (confirm('Delete "' + t.title + '"?')) act(api('DELETE', '/music/tracks/' + t.id), 'Deleted').then(route); } }, 'Delete')));
+            h('td', null, h('button', { class: 'btn small bad', onclick: function () { ask('Delete "' + t.title + '"?', function () { act(api('DELETE', '/music/tracks/' + t.id), 'Deleted').then(route); }); } }, 'Delete')));
         }))) : h('p', { class: 'muted' }, 'No songs yet. Upload MP3 files from your phone or computer.')));
     });
   }
@@ -413,9 +432,9 @@
             h('button', { class: 'btn good small', onclick: function () {
               if (!wa || !r.variation_id || !r.suggested_cents) return act(api('POST', '/pricing/' + r.id + '/approve'), wa ? 'Approved' : 'Approved — Square writes are off, so change it in Square yourself').then(route);
               api('POST', '/pricing/' + r.id + '/preview-apply', { price_cents: r.suggested_cents }).then(function (x) {
-                if (!confirm('Approve and change the price in Square?\n\n' + r.item_name + (r.variation_name && r.variation_name !== 'Regular' ? ' ' + r.variation_name : '') + '\n' + money(x.preview.from) + ' → ' + money(x.preview.to) + '\nLotería only — J-Mart is not touched.')) return;
+                ask('Approve and change the price in Square?\n\n' + r.item_name + (r.variation_name && r.variation_name !== 'Regular' ? ' ' + r.variation_name : '') + '\n' + money(x.preview.from) + ' → ' + money(x.preview.to) + '\nLotería only — J-Mart is not touched.', function () {
                 api('POST', '/pricing/' + r.id + '/approve').then(function () { return api('POST', '/pricing/' + r.id + '/apply', { confirm: true, price_cents: r.suggested_cents }); })
-                  .then(function () { toast('Price changed in Square'); route(); }).catch(function (e) { toast(e.message, true); route(); });
+                  .then(function () { toast('Price changed in Square'); route(); }).catch(function (e) { toast(e.message, true); route(); }); });
               }).catch(function (e) { toast(e.message, true); });
             } }, wa && r.suggested_cents ? 'Approve & apply' : 'Approve'),
             h('button', { class: 'btn bad small', onclick: function () { act(api('POST', '/pricing/' + r.id + '/reject'), 'Dismissed').then(route); } }, 'Dismiss')) : null,
@@ -423,9 +442,9 @@
             h('button', { class: 'btn primary small', disabled: !wa, title: wa ? '' : 'Writes are off — change the price in Square yourself, or enable writes in Settings', onclick: function () {
               var pc = cents(priceIn.value);
               api('POST', '/pricing/' + r.id + '/preview-apply', { price_cents: pc }).then(function (x) {
-                if (confirm('Change the price in Square?\n\n' + r.item_name + ' ' + (r.variation_name || '') + '\n' + money(x.preview.from) + ' → ' + money(x.preview.to) + '\nApplies to Lotería only (' + x.preview.mode.replace(/_/g, ' ') + ').')) {
+                ask('Change the price in Square?\n\n' + r.item_name + ' ' + (r.variation_name || '') + '\n' + money(x.preview.from) + ' → ' + money(x.preview.to) + '\nApplies to Lotería only (' + x.preview.mode.replace(/_/g, ' ') + ').', function () {
                   act(api('POST', '/pricing/' + r.id + '/apply', { confirm: true, price_cents: pc }), 'Price updated in Square').then(route);
-                }
+                });
               }).catch(function (e) { toast(e.message, true); });
             } }, 'Apply in Square…'), wa ? null : h('span', { class: 'muted small' }, 'Approved — update it in Square when ready.')) : null)));
       });
@@ -560,7 +579,7 @@
           categoryIds: Array.prototype.filter.call(cats.options, function (o) { return o.selected; }).map(function (o) { return o.value; }), music: musicBox.checked };
         act(api('POST', '/screens', { id: s.id, name: name.value, key: key.value, settings: settings }), 'Screen saved').then(route);
       } }, s.id ? 'Save' : 'Add screen'),
-        s.id && s.key !== 'main' ? h('button', { class: 'btn bad', onclick: function () { if (confirm('Remove this screen?')) act(api('DELETE', '/screens/' + s.id), 'Removed').then(route); } }, 'Remove') : null));
+        s.id && s.key !== 'main' ? h('button', { class: 'btn bad', onclick: function () { ask('Remove this screen?', function () { act(api('DELETE', '/screens/' + s.id), 'Removed').then(route); }); } }, 'Remove') : null));
   }
 
   // ---------- settings ----------
@@ -585,7 +604,7 @@
         select('display', 'density', 'Layout density', [['comfortable', 'Comfortable (auto-compacts when it saves a slide)'], ['compact', 'Always compact']]),
         select('display', 'priceStyle', 'Price style', [['dollars', '$13.99'], ['plain', '13.99']])),
         h('div', { class: 'grid g3', style: 'margin-top:12px' }, bool('display', 'showDescriptions', 'Show descriptions'), bool('display', 'showLabels', 'Show badges (Most Popular, Trending…)'),
-          bool('display', 'showModifierChoices', 'Show meat choices'), bool('display', 'showFeaturedSlide', 'Customer Favorites slide'), bool('display', 'showCombos', 'Combo slides'), bool('display', 'showJmartSlide', 'J-Mart slide'))));
+          bool('display', 'showModifierChoices', 'Show meat choices'), bool('display', 'showFeaturedSlide', 'Customer Favorites slide'), bool('display', 'showDrinksSlide', 'Drinks slide ("add a drink")'), bool('display', 'showCombos', 'Combo slides'), bool('display', 'showJmartSlide', 'J-Mart slide'))));
 
       var logoNote = h('span', { class: 'muted small' }, B.logoFile ? 'custom logo' : 'using Square logo');
       view.appendChild(h('div', { class: 'card' }, h('h2', null, 'Branding'), h('div', { class: 'grid g2' },
@@ -683,7 +702,7 @@
           h('td', { class: 'right nowrap' },
             h('a', { class: 'btn small', href: '/display?theme=' + encodeURIComponent(t.id) + '&preview=1', target: '_blank', rel: 'noopener' }, 'Preview'), ' ',
             h('a', { class: 'btn small', href: '/api/admin/themes/' + encodeURIComponent(t.id) + '/export' }, 'Download pack'), ' ',
-            t.builtIn ? null : h('button', { class: 'btn small bad', onclick: function () { if (confirm('Delete theme "' + t.name + '"?')) act(api('DELETE', '/themes/' + t.id), 'Deleted').then(route); } }, 'Delete')));
+            t.builtIn ? null : h('button', { class: 'btn small bad', onclick: function () { ask('Delete theme "' + t.name + '"?', function () { act(api('DELETE', '/themes/' + t.id), 'Deleted').then(route); }); } }, 'Delete')));
       }))));
       // upload
       var inp = h('input', { type: 'file', accept: '.zip,application/zip', style: 'display:none', onchange: function () {

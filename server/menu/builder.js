@@ -209,6 +209,13 @@ function build(screen) {
     if (fav.length >= 2) slides.push({ type: 'favorites', id: 'favorites', title: T(i18n.UI.favorites.en, i18n.UI.favorites.es), cardIds: fav.map((c) => c.id) });
   }
 
+  if (slideTypes.includes('drinks') || (!ss.slideTypes && disp.showDrinksSlide !== false)) {
+    const drinks = [...cards.values()].filter((c) => c.role === 'drink' && !c.soldOut)
+      .sort((a, b) => (/agua/i.test(b.id) ? 1 : 0) - (/agua/i.test(a.id) ? 1 : 0) || (b.image ? 1 : 0) - (a.image ? 1 : 0)).slice(0, 4);
+    if (drinks.length) slides.push({ type: 'drinks', id: 'drinks', title: T('Drinks', 'Bebidas'), cardIds: drinks.map((c) => c.id),
+      headline: T('Make it a meal — add a drink!', '¡Acompáñalo con una bebida!'), sub: T('Fresh aguas frescas made in house', 'Aguas frescas hechas aquí') });
+  }
+
   if (slideTypes.includes('combos') && disp.showCombos) {
     const combos = db.prepare("SELECT * FROM combos WHERE status='approved' ORDER BY score DESC").all()
       .filter((c) => comboAvailable(c, idx))
@@ -242,7 +249,10 @@ function build(screen) {
     for (const d of db.prepare('SELECT * FROM square_discounts WHERE show_on_display=1').all()) {
       const dd = J(d.data, {});
       const amt = dd.percentage ? `${parseFloat(dd.percentage)}% off` : dd.amount_money ? `$${(dd.amount_money.amount / 100).toFixed(2)} off` : '';
-      slides.push({ type: 'promo', id: `disc-${d.id}`, kind: 'discount', title: T(d.name, d.name), body: T(`${amt} — ask at the counter`, `${amt.replace('off', 'de descuento')} — pregunta en el mostrador`), priceText: '', image: null, when: null });
+      const es = i18n.es(d.name) || (/next time you visit/i.test(d.name) ? `¡${parseFloat(dd.percentage || 0)}% de descuento en tu próxima visita!` : d.name);
+      slides.push({ type: 'promo', id: `disc-${d.id}`, kind: 'discount', title: T(d.name, es), body: T('Ask at the counter', 'Pregunta en el mostrador'), priceText: '',
+        image: d.image_file ? uploadUrl(d.image_file) : null,
+        badge: dd.percentage ? { big: `${parseFloat(dd.percentage)}%`, small: T('OFF', 'DESCUENTO') } : dd.amount_money ? { big: `$${Math.round(dd.amount_money.amount / 100)}`, small: T('OFF', 'DESCUENTO') } : null, when: null });
     }
   }
 

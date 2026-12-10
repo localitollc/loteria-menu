@@ -35,6 +35,7 @@ const DEFAULTS = {
     showLabels: true,
     showCombos: true,
     showFeaturedSlide: true,
+    showDrinksSlide: true,
     showJmartSlide: true,
     hiddenCategoryIds: [],
     categoryOrder: [],         // array of category ids; empty = Square order
