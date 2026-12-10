@@ -410,7 +410,14 @@
             h('span', { class: 'tag ' + (r.status === 'approved' ? 'good' : r.status === 'rejected' ? 'bad' : r.status === 'applied' ? 'accent' : '') }, r.status)),
           h('div', { class: 'small', style: 'margin:6px 0' }, r.reason),
           r.status === 'pending' ? h('div', { class: 'row' },
-            h('button', { class: 'btn good small', onclick: function () { act(api('POST', '/pricing/' + r.id + '/approve'), 'Approved (not applied)').then(route); } }, 'Approve'),
+            h('button', { class: 'btn good small', onclick: function () {
+              if (!wa || !r.variation_id || !r.suggested_cents) return act(api('POST', '/pricing/' + r.id + '/approve'), wa ? 'Approved' : 'Approved — Square writes are off, so change it in Square yourself').then(route);
+              api('POST', '/pricing/' + r.id + '/preview-apply', { price_cents: r.suggested_cents }).then(function (x) {
+                if (!confirm('Approve and change the price in Square?\n\n' + r.item_name + (r.variation_name && r.variation_name !== 'Regular' ? ' ' + r.variation_name : '') + '\n' + money(x.preview.from) + ' → ' + money(x.preview.to) + '\nLotería only — J-Mart is not touched.')) return;
+                api('POST', '/pricing/' + r.id + '/approve').then(function () { return api('POST', '/pricing/' + r.id + '/apply', { confirm: true, price_cents: r.suggested_cents }); })
+                  .then(function () { toast('Price changed in Square'); route(); }).catch(function (e) { toast(e.message, true); route(); });
+              }).catch(function (e) { toast(e.message, true); });
+            } }, wa && r.suggested_cents ? 'Approve & apply' : 'Approve'),
             h('button', { class: 'btn bad small', onclick: function () { act(api('POST', '/pricing/' + r.id + '/reject'), 'Dismissed').then(route); } }, 'Dismiss')) : null,
           r.status === 'approved' && r.suggested_cents ? h('div', { class: 'row' }, priceIn,
             h('button', { class: 'btn primary small', disabled: !wa, title: wa ? '' : 'Writes are off — change the price in Square yourself, or enable writes in Settings', onclick: function () {

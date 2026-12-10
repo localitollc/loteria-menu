@@ -150,6 +150,45 @@ test('music: only audio files are accepted and the TV gets the track list', asyn
   assert.equal(media.status, 206, 'audio supports range requests');
 });
 
+test('themes: calendar picks the season and theme packs upload safely', async () => {
+  const themes = require('../server/themes');
+  assert.equal(themes.themeForDate('2026-12-24'), 'navidad');
+  assert.equal(themes.themeForDate('2027-01-05'), 'navidad');
+  assert.equal(themes.themeForDate('2027-03-25'), 'easter');       // Easter 2027 = Mar 28
+  assert.equal(themes.themeForDate('2026-11-01'), 'muertos');
+  assert.equal(themes.themeForDate('2026-05-20'), 'classic');
+  const { writeZip } = require('../server/zip');
+  const login = await fetch(`${base}/api/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'test-password-123' }) });
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const H = { cookie, 'X-Requested-With': 'loteria-admin', 'Content-Type': 'application/zip' };
+  const gif = Buffer.concat([Buffer.from('GIF89a'), Buffer.alloc(100)]);
+  const pack = writeZip([{ name: 'theme.json', data: Buffer.from(JSON.stringify({ name: 'My Navidad', base: 'navidad', colors: { background: '#220000' }, overlays: [{ image: 'snow.gif', position: 'full', above: true }] })) }, { name: 'snow.gif', data: gif }]);
+  const up = await fetch(`${base}/api/admin/themes/upload`, { method: 'POST', headers: H, body: pack });
+  assert.equal(up.status, 200);
+  const { id } = await up.json();
+  const p = await (await fetch(`${base}/api/display/main`)).json();
+  assert.equal(p.themes.custom[id].overlays[0].url.endsWith('snow.gif'), true);
+  const evil = writeZip([{ name: 'theme.json', data: Buffer.from('{}') }, { name: 'x.js', data: Buffer.from('alert(1)') }]);
+  const bad = await fetch(`${base}/api/admin/themes/upload`, { method: 'POST', headers: H, body: evil });
+  assert.equal(bad.status, 400, 'code files are rejected');
+  const exp = await fetch(`${base}/api/admin/themes/navidad/export`, { headers: { cookie } });
+  assert.equal(exp.status, 200);
+});
+
+test('a combo becomes a Square item with meat choices and drink flavors, at Lotería only', () => {
+  const writes = require('../server/square/writes');
+  const taco = db.prepare("SELECT * FROM items WHERE name='4 Tacos'").get();
+  const agua = db.prepare("SELECT * FROM items WHERE name='Agua Fresca'").get();
+  const aguaVars = db.prepare('SELECT id FROM variations WHERE item_id=?').all(agua.id).map((v) => v.id);
+  const tacoVar = db.prepare('SELECT id FROM variations WHERE item_id=?').get(taco.id).id;
+  const obj = writes.buildComboObject({ name_en: '4 Tacos + Agua Fresca', components: [{ item_id: taco.id, variation_ids: [tacoVar], qty: 1 }, { item_id: agua.id, variation_ids: aguaVars, qty: 1 }] }, 1699);
+  assert.deepEqual(obj.present_at_location_ids, ['LDTV8P9KWC6VG']);
+  assert.equal(obj.item_data.variations.length, 4);
+  assert.ok(obj.item_data.variations.every((v) => v.item_variation_data.price_money.amount === 1699 && v.present_at_location_ids[0] === 'LDTV8P9KWC6VG'));
+  assert.ok(obj.item_data.modifier_list_info.some((m) => m.modifier_list_id === 'UV7QIZ3RSATRTBX6ZA4HRUI6'), 'meat choice attached');
+  assert.ok(obj.item_data.name.startsWith('Combo:'));
+});
+
 test('order history keeps no customer details', () => {
   const cols = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name).join(',');
   assert.ok(!/name|email|phone|customer|note/i.test(cols));

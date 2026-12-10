@@ -63,6 +63,10 @@ The TV page needs no one to touch it: it scales to any 16:9 screen, reconnects b
 Dashboard → **Music**: upload MP3/M4A files, then the TV page plays them through the TV speakers on a schedule (by default Lotería's opening hours from Square), with a lower "busy-time" volume during the lunch rush. Play / pause / skip / volume work from your phone. Each TV screen can have music on or off (TV screens tab). If the box's browser blocks autoplay, the TV shows "Press OK on the remote to start the music"; in Fully Kiosk turn on **Web Content Settings → Autoplay Videos** to avoid that.
 Only upload music you're licensed to play in a business (your files + ASCAP/BMI/SESAC/GMR licenses, or music sold with business performance rights).
 
+## 3c. Themes & seasons
+
+Dashboard → **Settings → Themes & seasons**. Built-in themes: Classic, Valentine's, Easter (moves with the date of Easter), Summer, Fiestas Patrias, Hispanic Heritage Month, Halloween, Día de Muertos, Fall and Navidad, each with its own colors, papel picado and animations (snow + Santa + Reyes Magos, marigold petals, hearts, leaves, bats, confetti). The **season calendar** switches them automatically; edit dates or lock one theme. **Download pack** gives any theme as a zip (theme.json + README); edit colors, add your own images or animated GIFs, zip it and **Upload theme pack**. Packs contain only settings and images, never code.
+
 ## 4. Hosting options
 
 | Option | Monthly cost | Notes |

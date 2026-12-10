@@ -22,7 +22,7 @@ function loadDotEnv(file) {
 loadDotEnv(path.join(ROOT, '.env'));
 
 const env = (k, d) => (process.env[k] === undefined || process.env[k] === '' ? d : process.env[k]);
-const bool = (k, d) => { const v = env(k, undefined); return v === undefined ? d : /^(1|true|yes|on)$/i.test(v); };
+const bool = (k, d) => { const v = env(k, undefined); return v === undefined ? d : /^["']?\s*(1|true|yes|on)\s*["']?$/i.test(String(v)); };
 const int = (k, d) => { const v = parseInt(env(k, ''), 10); return Number.isFinite(v) ? v : d; };
 
 const config = {
