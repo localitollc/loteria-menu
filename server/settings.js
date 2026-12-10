@@ -65,6 +65,7 @@ const DEFAULTS = {
     attachUpliftPts: 8,        // assumed extra attach rate from advertising a combo (percentage points)
     priceEnding: 99,           // .99 / .49 endings
     maxSuggestions: 8,
+    autoCreateInSquare: true,  // approving a combo creates it in Square (when Square writes are allowed)
   },
   pricing: {
     targetMarginPct: 65,
@@ -108,7 +109,7 @@ const DEFAULTS = {
     command: null,
   },
   square: {
-    writesEnabled: false, // second switch for writes; env SQUARE_ALLOW_WRITES must also be true
+    writesEnabled: true,  // kill switch; writes happen only when SQUARE_ALLOW_WRITES=true in Railway/.env
   },
 };
 

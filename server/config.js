@@ -67,6 +67,9 @@ config.square.baseUrl = config.square.environment === 'sandbox'
   ? 'https://connect.squareupsandbox.com'
   : 'https://connect.squareup.com';
 
+// Changes on every deploy (Railway sets the commit SHA); TVs reload themselves when it changes.
+config.appVersion = env('RAILWAY_GIT_COMMIT_SHA', '') || String(Date.now());
+
 config.squareConfigured = Boolean(config.square.accessToken) && !config.demoMode;
 
 module.exports = config;

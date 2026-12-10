@@ -273,7 +273,7 @@ function build(screen) {
     demo: config.demoMode,
   };
   const version = crypto.createHash('sha1').update(JSON.stringify(payload)).digest('hex').slice(0, 16);
-  return { ...payload, version, generatedAt: new Date().toISOString(), menuSyncedAt: getMeta('catalog_synced_at') };
+  return { ...payload, version, appVersion: config.appVersion, generatedAt: new Date().toISOString(), menuSyncedAt: getMeta('catalog_synced_at') };
 }
 
 // Favorites slide order: owner-featured, then proven best-sellers, then trending items.

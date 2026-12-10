@@ -55,7 +55,7 @@ router.get('/status', (req, res) => {
       count: db.prepare('SELECT COUNT(*) n FROM orders').get().n, newest: getMeta('orders_max_closed_at') },
     analytics: { computedAt: getMeta('analytics_computed_at') },
     stale, staleAfterMinutes: config.sync.staleAfterMinutes,
-    writes: { envAllowed: config.square.allowWrites, dashboardEnabled: settings.get('square').writesEnabled, effective: sqClient.writesAllowed() },
+    writes: { envAllowed: config.square.allowWrites, dashboardEnabled: settings.get('square').writesEnabled !== false, effective: config.squareConfigured && sqClient.writesAllowed(), combosToSquare: settings.get('combos').autoCreateInSquare !== false },
     webhooks: { configured: Boolean(config.square.webhookSignatureKey), lastEvent: (db.prepare("SELECT ts FROM sync_log WHERE kind='webhook' AND status='ok' ORDER BY id DESC LIMIT 1").get() || {}).ts || null },
     apiCalls: sqClient.stats().callCount,
     screens: db.prepare('SELECT id,key,name,last_seen_at,client_info FROM screens ORDER BY id').all().map((s) => ({ ...s, client_info: J(s.client_info, {}), minutesAgo: minutesSince(s.last_seen_at) })),
@@ -79,7 +79,7 @@ router.get('/settings', (req, res) => res.json(settings.getAll()));
 router.put('/settings/:section', json, ah(async (req, res) => {
   const sec = req.params.section;
   if (sec === 'square' && req.body && req.body.writesEnabled === true && !config.square.allowWrites) {
-    return res.status(400).json({ error: 'SQUARE_ALLOW_WRITES is not set to true in .env, so writes stay disabled.' });
+    return res.status(400).json({ error: 'Add SQUARE_ALLOW_WRITES=true in Railway → Variables first.' });
   }
   const out = settings.update(sec, req.body || {});
   audit('settings_updated', { section: sec });
@@ -187,21 +187,39 @@ router.post('/combos/:id/:action', json, ah(async (req, res) => {
   const c = db.prepare('SELECT * FROM combos WHERE id=?').get(req.params.id);
   if (!c) return res.status(404).json({ error: 'Unknown combo' });
   const a = req.params.action; const b = req.body || {};
+  const squareOn = config.squareConfigured && sqClient.writesAllowed() && settings.get('combos').autoCreateInSquare !== false;
+  let square = null; // what happened in Square, reported back to the dashboard
   if (a === 'approve') {
     const price = b.price_cents != null ? Math.round(Number(b.price_cents)) : c.suggested_cents;
     if (!(price > 0) || price > c.normal_cents * 1.5) return res.status(400).json({ error: 'Invalid price' });
     db.prepare("UPDATE combos SET status='approved', approved_cents=?, name_en=COALESCE(?,name_en), name_es=COALESCE(?,name_es), decided_at=? WHERE id=?").run(price, b.name_en || null, b.name_es || null, now(), c.id);
-  } else if (a === 'reject') db.prepare("UPDATE combos SET status='rejected', decided_at=? WHERE id=?").run(now(), c.id);
-  else if (a === 'reset') db.prepare("UPDATE combos SET status='suggested', approved_cents=NULL, decided_at=NULL WHERE id=?").run(c.id);
-  else if (a === 'create-in-square') {
-    if (c.status !== 'approved') return res.status(400).json({ error: 'Approve the combo first' });
-    if (!b.confirm) return res.json({ preview: { action: 'Create new item at Lotería only', name: `Combo: ${c.name_en}`, price_cents: c.approved_cents }, writesAllowed: sqClient.writesAllowed() });
-    const id = await writes.createComboItem(c, c.approved_cents, b.category_id || null);
-    db.prepare('UPDATE combos SET square_item_id=? WHERE id=?').run(id, c.id);
-    sync.syncCatalog('combo created').catch(() => {});
+    if (squareOn) {
+      const fresh = db.prepare('SELECT * FROM combos WHERE id=?').get(c.id);
+      try {
+        if (fresh.square_item_id) {
+          try { await writes.updateComboItem(fresh.square_item_id, { priceCents: price, archived: false }); square = { ok: true, action: 'updated' }; }
+          catch (e) { if (!/no longer exists/.test(e.message)) throw e; db.prepare('UPDATE combos SET square_item_id=NULL WHERE id=?').run(c.id); fresh.square_item_id = null; }
+        }
+        if (!fresh.square_item_id) {
+          const id = await writes.createComboItem(fresh, price);
+          db.prepare('UPDATE combos SET square_item_id=? WHERE id=?').run(id, c.id);
+          square = { ok: true, action: 'created' };
+        }
+        sync.syncCatalog('combo saved in Square').catch(() => {});
+      } catch (e) { square = { ok: false, error: e.message }; }
+    }
+  } else if (a === 'reject') {
+    db.prepare("UPDATE combos SET status='rejected', decided_at=? WHERE id=?").run(now(), c.id);
+    if (squareOn && c.square_item_id) {
+      try { await writes.updateComboItem(c.square_item_id, { archived: true }); square = { ok: true, action: 'archived' }; sync.syncCatalog('combo archived').catch(() => {}); }
+      catch (e) { square = { ok: false, error: e.message }; }
+    }
+  } else if (a === 'reset') db.prepare("UPDATE combos SET status='suggested', approved_cents=NULL, decided_at=NULL WHERE id=?").run(c.id);
+  else if (a === 'preview') {
+    return res.json({ squareOn, object: writes.buildComboObject(c, b.price_cents ? Math.round(Number(b.price_cents)) : (c.approved_cents || c.suggested_cents)) });
   } else return res.status(400).json({ error: 'Unknown action' });
-  audit(`combo_${a}`, { id: c.id, name: c.name_en });
-  changed(); res.json({ ok: true });
+  audit(`combo_${a}`, { id: c.id, name: c.name_en, square });
+  changed(); res.json({ ok: true, square });
 }));
 router.post('/combos', json, ah(async (req, res) => {
   // manual combo: [{item_id, variation_ids, qty}]

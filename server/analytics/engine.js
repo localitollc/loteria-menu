@@ -15,7 +15,9 @@ const DESSERT_RE = /(dessert|postre|helado|paleta|churro|flan)/i;
 
 function catalogIndex() {
   const cats = new Map(db.prepare('SELECT id,name,category_type,ordinal FROM categories').all().map((c) => [c.id, c]));
-  const items = db.prepare('SELECT * FROM items').all();
+  // combo items the app created in Square are shown on the combo slides, not as regular menu cards
+  const comboIds = new Set(db.prepare('SELECT square_item_id FROM combos WHERE square_item_id IS NOT NULL').all().map((r) => r.square_item_id));
+  const items = db.prepare('SELECT * FROM items').all().filter((it) => !comboIds.has(it.id) && !/^combo:/i.test(it.name));
   const vars = db.prepare('SELECT * FROM variations ORDER BY ordinal').all();
   const varsByItem = new Map();
   for (const v of vars) { if (!varsByItem.has(v.item_id)) varsByItem.set(v.item_id, []); varsByItem.get(v.item_id).push(v); }

@@ -33,12 +33,13 @@ app.use(require('./music').publicRouter);
 app.use('/api/admin', adminRoutes);
 
 const pub = path.join(config.root, 'public');
-app.use('/static', express.static(pub, { maxAge: '1h' }));
+// Always revalidate app files (cheap 304s) so updates reach the TVs right away.
+app.use('/static', express.static(pub, { maxAge: 0, etag: true, setHeaders: (res, file) => { if (/\.(png|jpe?g|webp|gif|svg)$/i.test(file)) res.set('Cache-Control', 'public, max-age=86400'); else res.set('Cache-Control', 'no-cache'); } }));
 app.use('/fonts', express.static(path.join(config.root, 'node_modules', '@fontsource'), { maxAge: '30d' }));
 app.get('/', (req, res) => res.redirect('/display'));
-app.get('/display', (req, res) => res.sendFile(path.join(pub, 'display.html')));
+app.get('/display', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(pub, 'display.html')));
 app.get('/sw.js', (req, res) => res.set('Service-Worker-Allowed', '/').sendFile(path.join(pub, 'sw.js')));
-app.get('/admin', (req, res) => res.sendFile(path.join(pub, 'admin.html')));
+app.get('/admin', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(pub, 'admin.html')));
 
 function ensureDefaults() {
   if (!db.prepare("SELECT 1 FROM screens WHERE key='main'").get()) {

@@ -205,7 +205,10 @@
   // ---------- combos ----------
   function combos() {
     api('GET', '/combos').then(function (list) {
-      var wa = S.status && S.status.writes.effective;
+      var wa = S.status && S.status.writes.effective && S.status.writes.combosToSquare;
+      view.appendChild(h('div', { class: 'note' + (wa ? '' : ' warn') }, wa
+        ? 'Approving a combo also creates it in Square (Lotería only) with the meat choice and the drink/side flavors, so it rings up at the register. Changing the price updates Square; removing it archives it in Square.'
+        : 'Square writes are off, so approved combos show on the TV but are not added to Square. To add them automatically, set SQUARE_ALLOW_WRITES=true in Railway → Variables.'));
       view.appendChild(h('div', { class: 'note' }, 'Combos come from what customers already buy together in Square. The suggested price is the one with the best estimated profit — often full price ("Perfect Pairing"), because a discount mostly goes to people who already buy both. Nothing shows on the TV until you approve it.'));
       ['approved', 'suggested', 'rejected'].forEach(function (st) {
         var rows = list.filter(function (c) { return c.status === st; });
@@ -230,15 +233,26 @@
       h('details', null, h('summary', null, c.status === 'approved' ? 'Edit' : 'Approve with a price'),
         h('div', { class: 'grid', style: 'margin-top:8px' }, field('Name (English)', nameIn), field('Nombre (español)', nameEs), field('TV price ($)', priceIn))),
       h('div', { class: 'row' },
-        c.status !== 'approved' || true ? h('button', { class: 'btn good small', onclick: function () { act(api('POST', '/combos/' + c.id + '/approve', { price_cents: cents(priceIn.value), name_en: nameIn.value, name_es: nameEs.value }), 'Approved — showing on TV').then(route); } }, c.status === 'approved' ? 'Save' : 'Approve') : null,
-        c.status !== 'rejected' ? h('button', { class: 'btn bad small', onclick: function () { act(api('POST', '/combos/' + c.id + '/reject'), 'Rejected').then(route); } }, c.status === 'approved' ? 'Remove from TV' : 'Reject') : h('button', { class: 'btn small', onclick: function () { act(api('POST', '/combos/' + c.id + '/reset'), 'Restored').then(route); } }, 'Restore'),
-        c.status === 'approved' && !c.square_item_id ? h('button', { class: 'btn small', disabled: !writesAllowed, title: writesAllowed ? '' : 'Square writes are off (read-only mode)', onclick: function () {
-          api('POST', '/combos/' + c.id + '/create-in-square', {}).then(function (r) {
-            if (confirm('Create this new item in Square?\n\n' + r.preview.action + '\nName: ' + r.preview.name + '\nPrice: ' + money(r.preview.price_cents) + '\n\nNothing else in Square will change.')) {
-              act(api('POST', '/combos/' + c.id + '/create-in-square', { confirm: true }), 'Created in Square').then(route);
-            }
+        h('button', { class: 'btn good small', onclick: function () {
+          var price = cents(priceIn.value);
+          var go = function () {
+            api('POST', '/combos/' + c.id + '/approve', { price_cents: price, name_en: nameIn.value, name_es: nameEs.value }).then(function (r) {
+              if (r.square && !r.square.ok) toast('On the TV, but Square said: ' + r.square.error, true);
+              else toast(r.square ? (r.square.action === 'created' ? 'Approved — on the TV and added to Square' : 'Saved — updated in Square too') : 'Approved — showing on TV');
+              route();
+            }).catch(function (e) { toast(e.message, true); });
+          };
+          if (!writesAllowed) return go();
+          api('POST', '/combos/' + c.id + '/preview', { price_cents: price }).then(function (p) {
+            var d = p.object.item_data; var flav = d.variations.map(function (v) { return v.item_variation_data.name; }).join(', ');
+            var msg = (c.square_item_id ? 'Update this combo in Square?' : 'Approve and add this item to Square?') + '\n\n' + d.name + '\nPrice: ' + money(price) + '\nChoices at the register: ' + flav + (d.modifier_list_info ? ' + meat choice' : '') + '\nLocation: Lotería only (J-Mart is not touched).';
+            if (confirm(msg)) go();
           }).catch(function (e) { toast(e.message, true); });
-        } }, 'Create in Square') : null,
+        } }, c.status === 'approved' ? 'Save' : 'Approve'),
+        c.status !== 'rejected' ? h('button', { class: 'btn bad small', onclick: function () {
+          if (c.square_item_id && writesAllowed && !confirm('Remove from the TV and archive "' + c.name_en + '" in Square? (You can approve it again later.)')) return;
+          api('POST', '/combos/' + c.id + '/reject').then(function (r) { if (r.square && !r.square.ok) toast('Removed from TV, but Square said: ' + r.square.error, true); else toast(r.square ? 'Removed and archived in Square' : 'Rejected'); route(); }).catch(function (e) { toast(e.message, true); });
+        } }, c.status === 'approved' ? 'Remove from TV' : 'Reject') : h('button', { class: 'btn small', onclick: function () { act(api('POST', '/combos/' + c.id + '/reset'), 'Restored').then(route); } }, 'Restore'),
         c.square_item_id ? h('span', { class: 'tag good' }, 'in Square') : null));
   }
   function manualCombo() {
@@ -592,8 +606,9 @@
 
       var w = S.status ? S.status.writes : { envAllowed: false };
       view.appendChild(h('div', { class: 'card' }, h('h2', null, 'Square write access'),
-        h('p', { class: 'small' }, 'The app starts read-only. To let it create combos or change prices in Square (only after you confirm each change), set SQUARE_ALLOW_WRITES=true in the .env file, restart, then switch this on.'),
-        h('div', { class: 'row' }, chk('Allow writes to Square', all.square.writesEnabled, function (v) { if (v && !confirm('Allow this app to write to Square? Each change will still ask for your confirmation.')) return route(); save('square', { writesEnabled: v }); }),
+        h('p', { class: 'small' }, w.envAllowed ? 'Writes are allowed by SQUARE_ALLOW_WRITES=true in Railway. Approved combos are added to Square and approved price changes can be applied — each one asks you to confirm first. Untick below to pause all writes.' : 'Read-only: the app never changes Square. To let approved combos and price changes go to Square, add SQUARE_ALLOW_WRITES=true in Railway → Variables.'),
+        h('div', { class: 'row' }, chk('Allow writes to Square', all.square.writesEnabled !== false, function (v) { save('square', { writesEnabled: v }); }),
+          chk('Approving a combo adds it to Square', all.combos.autoCreateInSquare !== false, function (v) { save('combos', { autoCreateInSquare: v }); }),
           h('span', { class: 'tag ' + (w.envAllowed ? 'warn' : 'good') }, '.env: ' + (w.envAllowed ? 'writes permitted' : 'read-only')))));
 
       var cur = h('input', { type: 'password', placeholder: 'Current password' }), nx = h('input', { type: 'password', placeholder: 'New password (8+ characters)' });

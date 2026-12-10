@@ -50,7 +50,7 @@ router.get('/api/display/:key/events', (req, res) => {
   res.flushHeaders();
   const client = { res, screen };
   clients.add(client);
-  res.write(`retry: 5000\nevent: hello\ndata: ${JSON.stringify({ version: payloadFor(screen).version })}\n\n`);
+  res.write(`retry: 5000\nevent: hello\ndata: ${JSON.stringify({ version: payloadFor(screen).version, appVersion: config.appVersion })}\n\n`);
   const ping = setInterval(() => res.write(': ping\n\n'), 25000);
   req.on('close', () => { clearInterval(ping); clients.delete(client); });
 });

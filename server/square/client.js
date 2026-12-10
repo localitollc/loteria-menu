@@ -1,7 +1,7 @@
 'use strict';
 // Thin Square REST client using built-in fetch (no SDK dependency).
-// READ-ONLY by default: any request that would change Square data is blocked unless BOTH
-// SQUARE_ALLOW_WRITES=true in .env AND "Allow writes" is switched on in the dashboard.
+// READ-ONLY by default: any request that would change Square data is blocked unless
+// SQUARE_ALLOW_WRITES=true in .env / Railway. The dashboard switch can still turn writes off.
 const config = require('../config');
 const settings = require('../settings');
 
@@ -23,7 +23,7 @@ let callCount = 0;
 function stats() { return { callCount }; }
 
 function writesAllowed() {
-  return config.square.allowWrites && settings.get('square').writesEnabled === true;
+  return config.square.allowWrites && settings.get('square').writesEnabled !== false;
 }
 
 function isRead(method, path) {
