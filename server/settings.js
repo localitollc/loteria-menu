@@ -28,6 +28,9 @@ const DEFAULTS = {
   display: {
     language: 'both',          // en | es | both | alternate
     slideSeconds: 14,
+    screenMode: 'single',     // single = whole menu on one screen + pop-ins | rotate = pages that take turns
+    popSeconds: 10,           // single mode: how long a combo/promo pop-in stays
+    popGapSeconds: 18,        // single mode: pause between pop-ins
     transition: 'slide',       // slide | fade | none
     soldOutMode: 'badge',      // hide | badge
     showDescriptions: true,

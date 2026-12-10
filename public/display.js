@@ -492,7 +492,12 @@
     reset();
     var box0 = cols.getBoundingClientRect(); var top = box0.top, avail = box0.height; // measured unzoomed, in screen units
     function bottom() { var w = 0; Array.prototype.forEach.call(cols.children, function (col) { var last = col.lastElementChild; if (last) w = Math.max(w, last.getBoundingClientRect().bottom - top); }); return w; }
-    var base = bottom(); if (!base || base >= avail - 4) return; // page already full
+    var base = bottom(); if (!base) return;
+    if (base > avail + 1) { // too tall (one-screen mode): shrink until everything fits
+      var lo2 = 0.4, hi2 = 1; for (var q = 0; q < 8; q++) { var md = (lo2 + hi2) / 2; if (fits(md)) lo2 = md; else hi2 = md; }
+      cols.style.zoom = Math.floor(lo2 * 100) / 100; if (params.get('debug')) console.log('menu zoom (shrink)', cols.style.zoom); return;
+    }
+    if (base >= avail - 4) return; // page already full
     function wide() { var bad = false; Array.prototype.forEach.call(cols.querySelectorAll('.card .rows, .card .ladder, .card .name-row, .card .r'), function (e) { if (e.scrollWidth > e.clientWidth + 2) bad = true; }); return bad; }
     function fits(z) { cols.style.zoom = z; return bottom() <= avail + 1 && cols.scrollWidth <= cols.clientWidth + 2 && !wide(); }
     var lo = 1, hi = Math.min(maxZ, avail / base * 1.02);
@@ -503,6 +508,28 @@
     if (params.get('debug')) console.log('menu zoom', lo);
   }
   if (params.get('debug')) window.__fitMenu = function (s) { s.querySelector('.cols').classList.remove('fill'); fitMenuSlide(s); };
+  // Split blocks (in order) into n columns with the smallest possible tallest column.
+  function balanceN(blocks, n, g) {
+    var m = blocks.length; if (!m) return [];
+    var pre = [0]; blocks.forEach(function (b, k) { pre.push(pre[k] + b.h); });
+    function h(a, b) { return b <= a ? 0 : pre[b] - pre[a] + g * (b - a - 1); }
+    var INF = 1e15, best = [], cut = [];
+    for (var c = 0; c <= n; c++) { best.push(new Array(m + 1).fill(INF)); cut.push(new Array(m + 1).fill(0)); }
+    best[0][0] = 0;
+    for (c = 1; c <= n; c++) for (var j = 0; j <= m; j++) for (var i = 0; i <= j; i++) {
+      var v = Math.max(best[c - 1][i], h(i, j)); if (v < best[c][j]) { best[c][j] = v; cut[c][j] = i; }
+    }
+    var groups = [], end = m; for (c = n; c >= 1; c--) { var st = cut[c][end]; groups.unshift(blocks.slice(st, end)); end = st; }
+    return groups.map(function (gr) { return [].concat.apply([], gr.map(function (b) { return b.nodes; })); });
+  }
+  function singleMenuSlide(pages, ncols) {
+    var blocks = []; pages.forEach(function (pg) { (pg.blocks || []).forEach(function (cb) { blocks = blocks.concat(cb); }); });
+    var g = (pages[0] && pages[0].gap) || 16;
+    var s = el('div', 'slide single-menu'); var cols = el('div', 'cols'); cols.style.gridTemplateColumns = 'repeat(' + ncols + ', minmax(0, 1fr))'; var i = 0;
+    balanceN(blocks, ncols, g).forEach(function (list) { var col = el('div', 'col'); list.forEach(function (n) { n.style.setProperty('--i', i++); col.appendChild(n); }); cols.appendChild(col); });
+    s.appendChild(cols);
+    return { el: s, title: { en: 'Menu', es: 'Menú' }, kind: 'menu' };
+  }
   function menuSlide(page) {
     var s = el('div', 'slide'); var cols = el('div', 'cols'); var i = 0;
     balance(page).forEach(function (list) { var col = el('div', 'col'); list.forEach(function (n) { n.style.setProperty('--i', i++); col.appendChild(n); }); cols.appendChild(col); });
@@ -672,6 +699,10 @@
     stage.appendChild(chrome());
     var host = stage.querySelector('.slides');
     var list = [];
+    var SINGLE = singleMode();
+    stage.classList.toggle('single', SINGLE);
+    clearTimeout(state.popTimer);
+    if (SINGLE) return buildSingle(p, host);
     p.slides.forEach(function (def) {
       if (def.when && !isActive(def.when)) return;
       if (def.type === 'menu') packAdaptive(host).forEach(function (pg) { list.push(menuSlide(pg)); });
@@ -695,6 +726,46 @@
     setNet();
   }
 
+  function singleMode() {
+    var q = params.get('mode'); if (q) return q !== 'rotate';
+    return (state.payload.display.screenMode || 'single') === 'single';
+  }
+  // ---- one-screen mode: the whole menu stays up; combos, promos, drinks and J-Mart pop in over a corner ----
+  function buildSingle(p, host) {
+    var pages = packMenu(host);
+    var ncols = pages.reduce(function (a, pg) { return a + (pg.blocks || []).reduce(function (x, b) { return x + b.length; }, 0); }, 0) > 8 ? 4 : 3;
+    var menu = singleMenuSlide(pages, ncols);
+    host.appendChild(menu.el); menu.el.classList.add('active');
+    try { fitMenuSlide(menu.el); } catch (e) {}
+    var pops = [];
+    p.slides.forEach(function (def) {
+      if (def.when && !isActive(def.when)) return;
+      var s = null;
+      if (def.type === 'combos') s = combosSlide(def);
+      else if (def.type === 'drinks') s = drinksSlide(def);
+      else if (def.type === 'promo') s = promoSlide(def, false);
+      else if (def.type === 'jmart') s = promoSlide(def, true);
+      if (s) pops.push(s);
+    });
+    var box = el('div', 'pop-host'); host.appendChild(box);
+    pops.forEach(function (s) { s.el.classList.add('pop-card'); box.appendChild(s.el); });
+    state.slides = [menu]; state.pops = pops; state.popIndex = -1; state.index = 0; state.built = true;
+    setNet();
+    if (pops.length && !HOLD) state.popTimer = setTimeout(nextPop, 6000);
+    else if (pops.length && params.get('slide') != null) { var k = +params.get('slide') - 1; if (pops[k]) { box.classList.add('on'); pops[k].el.classList.add('active'); } }
+  }
+  function nextPop() {
+    var d = state.payload.display, pops = state.pops || []; if (!pops.length) return;
+    var box = stage.querySelector('.pop-host'); if (!box) return;
+    pops.forEach(function (s) { s.el.classList.remove('active'); });
+    state.popIndex = (state.popIndex + 1) % pops.length;
+    var cur = pops[state.popIndex]; void cur.el.offsetWidth; cur.el.classList.add('active');
+    box.classList.add('on');
+    state.popTimer = setTimeout(function () {
+      box.classList.remove('on');
+      state.popTimer = setTimeout(nextPop, (d.popGapSeconds || 18) * 1000);
+    }, (d.popSeconds || 10) * 1000);
+  }
   function show(i) {
     var list = state.slides; if (!list.length) return;
     var prev = list[state.index];
@@ -712,6 +783,12 @@
 
   function tick() {
     clearTimeout(state.timer);
+    if (state.payload && singleMode()) {
+      if (state.pending) { state.payload = state.pending; state.pending = null; state.cycle++; build(); }
+      else if (!state.built) build();
+      if (!HOLD) state.timer = setTimeout(tick, 15000);
+      return;
+    }
     var next = state.index + 1;
     // At the end of each rotation (or when an update is waiting) rebuild so time-based promos, sold-outs and language stay current.
     if (state.index < 0 && START) next = START;

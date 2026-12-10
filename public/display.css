@@ -360,3 +360,17 @@ footer .net.offline { background: var(--secondary); box-shadow: 0 0 0 3px rgba(0
 /* menu pages: cards stretch so each column reaches the bottom (no dead space) */
 .cols.fill .col > .card { flex: 1 0 auto; align-content: space-evenly; }
 .cols.measuring .col > .card { flex: 0 0 auto !important; }
+
+/* ---------- one-screen mode ---------- */
+.single header.top { display: none; }
+.single .slides { top: 58px; }
+.single.no-papel .slides { top: 18px; }
+.single .slide.single-menu { padding: 14px 40px 18px; }
+.single .single-menu .cols { gap: 26px; }
+.pop-host { position: absolute; right: 26px; bottom: 18px; width: 1920px; height: 858px; transform-origin: 100% 100%; transform: scale(.44) translateY(30px); opacity: 0; pointer-events: none; z-index: 5;
+  transition: opacity .6s ease, transform .7s cubic-bezier(.2,1.4,.4,1); border-radius: 40px; overflow: hidden;
+  background: var(--bg); box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 6px var(--secondary); }
+.pop-host.on { opacity: 1; transform: scale(.46); }
+.pop-host .pop-card { position: absolute; inset: 0; opacity: 0; transform: none !important; }
+.pop-host .pop-card.active { opacity: 1; }
+.lite .pop-host { box-shadow: 0 0 0 6px var(--secondary); transition: opacity .4s ease; }
