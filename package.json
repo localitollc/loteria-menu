@@ -1,0 +1,26 @@
+{
+  "name": "loteria-menu-board",
+  "version": "1.0.0",
+  "description": "Intelligent digital menu board for Loter\u00eda (Salisbury, NC), driven by Square.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "demo": "DEMO_MODE=true node server/index.js",
+    "test": "node --test test/run.test.js",
+    "reset-demo": "node -e \"require('fs').rmSync('data/demo.sqlite',{force:true})\""
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/alfa-slab-one": "^5.3.1",
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
+    "better-sqlite3": "^13.2.0",
+    "express": "^4.22.3"
+  },
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  }
+}
