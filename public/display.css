@@ -356,3 +356,7 @@ footer .net.offline { background: var(--secondary); box-shadow: 0 0 0 3px rgba(0
 .lite .promo .deal-badge { animation: none !important; transform: rotate(-6deg); }
 .lite .card.sold-out { opacity: .4; }
 .lite .enter { animation-duration: .35s !important; }
+
+/* menu pages: cards stretch so each column reaches the bottom (no dead space) */
+.cols.fill .col > .card { flex: 1 0 auto; align-content: space-evenly; }
+.cols.measuring .col > .card { flex: 0 0 auto !important; }

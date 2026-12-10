@@ -429,12 +429,12 @@
     // 2) first-fit into columns, page by page
     var queue = blocks.slice();
     while (queue.length) {
-      var page = { cols: [[], [], []] };
+      var page = { cols: [[], [], []], blocks: [[], [], []], avail: avail, gap: gap };
       for (var c = 0; c < 3 && queue.length; c++) {
         var used = 0;
         for (var i = 0; i < queue.length; i++) {
           var b = queue[i]; var need = b.h + (used ? gap : 0);
-          if (used + need <= avail || (used === 0)) { page.cols[c] = page.cols[c].concat(b.nodes); used += need; queue.splice(i, 1); i--; }
+          if (used + need <= avail || (used === 0)) { page.cols[c] = page.cols[c].concat(b.nodes); page.blocks[c].push(b); used += need; queue.splice(i, 1); i--; }
           // keep continuation blocks right after their first part
           if (used && i >= 0 && queue[i + 1] && queue[i + 1].order === b.order + 1 && b.nodes[0].querySelector('.cat-cont') === null) { /* natural order */ }
         }
@@ -463,9 +463,49 @@
   }
 
   // ---------------- slide builders ----------------
+  // Spread a page's category blocks evenly over the 3 columns (keeping their order), so short pages don't leave one tall column and empty space.
+  function balance(page) {
+    if (!page.blocks) return page.cols;
+    var flat = [].concat(page.blocks[0], page.blocks[1], page.blocks[2]); var n = flat.length; if (n < 2) return page.cols;
+    var g = page.gap || 16;
+    function h(a, b) { var t = 0; for (var k = a; k < b; k++) t += flat[k].h + (k > a ? g : 0); return t; }
+    var best = null;
+    for (var x = 0; x <= n; x++) for (var y = x; y <= n; y++) {
+      var m = Math.max(h(0, x), h(x, y), h(y, n));
+      var empties = (x === 0) + (y === x) + (y === n);
+      var score = m + empties * 0.5; // prefer using every column when it costs nothing
+      if (!best || score < best.s) best = { s: score, x: x, y: y };
+    }
+    var groups = [flat.slice(0, best.x), flat.slice(best.x, best.y), flat.slice(best.y)];
+    return groups.map(function (gr) { return [].concat.apply([], gr.map(function (b) { return b.nodes; })); });
+  }
+  // After a menu page is on screen, grow it (CSS zoom) until its tallest column fills the space: bigger lettering on short pages.
+  function fitMenuSlide(s) {
+    var cols = s.querySelector('.cols'); if (!cols) return;
+    cols.classList.add('measuring');
+    try { fitZoom(cols); } finally { cols.classList.remove('measuring'); cols.classList.add('fill'); }
+  }
+  function fitZoom(cols) {
+    if (!('zoom' in cols.style)) return;
+    var maxZ = 1.6;
+    function reset() { cols.style.zoom = ''; }
+    reset();
+    var box0 = cols.getBoundingClientRect(); var top = box0.top, avail = box0.height; // measured unzoomed, in screen units
+    function bottom() { var w = 0; Array.prototype.forEach.call(cols.children, function (col) { var last = col.lastElementChild; if (last) w = Math.max(w, last.getBoundingClientRect().bottom - top); }); return w; }
+    var base = bottom(); if (!base || base >= avail - 4) return; // page already full
+    function wide() { var bad = false; Array.prototype.forEach.call(cols.querySelectorAll('.card .rows, .card .ladder, .card .name-row, .card .r'), function (e) { if (e.scrollWidth > e.clientWidth + 2) bad = true; }); return bad; }
+    function fits(z) { cols.style.zoom = z; return bottom() <= avail + 1 && cols.scrollWidth <= cols.clientWidth + 2 && !wide(); }
+    var lo = 1, hi = Math.min(maxZ, avail / base * 1.02);
+    if (fits(hi)) lo = hi; else for (var k = 0; k < 7; k++) { var mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+    lo = Math.floor(lo * 100) / 100;
+    if (lo < 1.03) return reset();
+    fits(lo);
+    if (params.get('debug')) console.log('menu zoom', lo);
+  }
+  if (params.get('debug')) window.__fitMenu = function (s) { s.querySelector('.cols').classList.remove('fill'); fitMenuSlide(s); };
   function menuSlide(page) {
     var s = el('div', 'slide'); var cols = el('div', 'cols'); var i = 0;
-    page.cols.forEach(function (list) { var col = el('div', 'col'); list.forEach(function (n) { n.style.setProperty('--i', i++); col.appendChild(n); }); cols.appendChild(col); });
+    balance(page).forEach(function (list) { var col = el('div', 'col'); list.forEach(function (n) { n.style.setProperty('--i', i++); col.appendChild(n); }); cols.appendChild(col); });
     s.appendChild(cols);
     return { el: s, title: { en: 'Menu', es: 'Menú' }, kind: 'menu' };
   }
@@ -649,6 +689,7 @@
     }
     if (!list.length) list.push(promoSlide({ title: { en: p.branding.name, es: p.branding.name }, body: { en: p.branding.tagline_en, es: p.branding.tagline_es } }, false));
     list.forEach(function (s) { host.appendChild(s.el); });
+    list.forEach(function (s) { if (s.kind === 'menu') { try { fitMenuSlide(s.el); } catch (e) {} } });
     var dots = stage.querySelector('.dots'); dots.innerHTML = list.map(function () { return '<i></i>'; }).join('');
     state.slides = list; state.index = -1; state.built = true;
     setNet();
