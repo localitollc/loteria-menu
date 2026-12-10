@@ -36,6 +36,7 @@ const DEFAULTS = {
     showCombos: true,
     showFeaturedSlide: true,
     showDrinksSlide: true,
+    performance: 'auto', // auto | lite | full
     showJmartSlide: true,
     hiddenCategoryIds: [],
     categoryOrder: [],         // array of category ids; empty = Square order

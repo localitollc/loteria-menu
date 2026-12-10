@@ -602,7 +602,8 @@
         num('display', 'slideSeconds', 'Seconds per slide'),
         select('display', 'transition', 'Transition', [['slide', 'Slide'], ['fade', 'Fade'], ['none', 'None (low-power devices)']]),
         select('display', 'density', 'Layout density', [['comfortable', 'Comfortable (auto-compacts when it saves a slide)'], ['compact', 'Always compact']]),
-        select('display', 'priceStyle', 'Price style', [['dollars', '$13.99'], ['plain', '13.99']])),
+        select('display', 'priceStyle', 'Price style', [['dollars', '$13.99'], ['plain', '13.99']]),
+        select('display', 'performance', 'Effects / speed', [['auto', 'Auto (lighter on TV boxes)'], ['lite', 'Lite — smoothest on onn / Fire TV'], ['full', 'Full effects (fast PC or tablet)']])),
         h('div', { class: 'grid g3', style: 'margin-top:12px' }, bool('display', 'showDescriptions', 'Show descriptions'), bool('display', 'showLabels', 'Show badges (Most Popular, Trending…)'),
           bool('display', 'showModifierChoices', 'Show meat choices'), bool('display', 'showFeaturedSlide', 'Customer Favorites slide'), bool('display', 'showDrinksSlide', 'Drinks slide ("add a drink")'), bool('display', 'showCombos', 'Combo slides'), bool('display', 'showJmartSlide', 'J-Mart slide'))));
 

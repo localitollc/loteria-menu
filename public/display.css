@@ -346,3 +346,13 @@ footer .net.offline { background: var(--secondary); box-shadow: 0 0 0 3px rgba(0
 .promo .deal-art { position: absolute; left: 90px; top: 50%; width: 460px; height: 460px; margin-top: -230px; }
 .promo .deal-badge { width: 100%; height: 100%; animation: dealspin 6s ease-in-out infinite alternate; filter: drop-shadow(0 14px 30px rgba(0,0,0,.45)); }
 @keyframes dealspin { from { transform: rotate(-8deg) scale(.97); } to { transform: rotate(8deg) scale(1.03); } }
+
+/* ---------- lite mode (low-power TV boxes): no filters, shadows or continuous image motion ---------- */
+.lite *, .lite *::before, .lite *::after { filter: none !important; box-shadow: none !important; text-shadow: none !important; backdrop-filter: none !important; }
+.lite .fav .img img, .lite .promo .bg { animation: none !important; transform: none !important; }
+.lite .lights .bulb { animation: none !important; }
+.lite .lights .bulb:nth-child(3n) { animation: twinkle-lite 3s steps(2, end) infinite !important; }
+@keyframes twinkle-lite { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+.lite .promo .deal-badge { animation: none !important; transform: rotate(-6deg); }
+.lite .card.sold-out { opacity: .4; }
+.lite .enter { animation-duration: .35s !important; }

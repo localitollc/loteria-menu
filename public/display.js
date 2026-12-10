@@ -6,6 +6,18 @@
   var PREVIEW = params.get('preview') === '1';
   var START = parseInt(params.get('slide') || '0', 10) || 0; var HOLD = params.get('hold') === '1';
   var CACHE_KEY = 'lm_payload_' + SCREEN;
+  // Lite mode: lighter effects for low-power TV boxes (onn, Fire TV, smart-TV browsers).
+  var LITE_PARAM = params.get('lite'); var slowFps = false;
+  var TV_BOX = /Android/i.test(navigator.userAgent) && !/Mobile/i.test(navigator.userAgent) || /AFT|BRAVIA|SmartTV|Tizen|Web0S|GoogleTV|AndroidTV/i.test(navigator.userAgent);
+  function isLite(p) {
+    if (LITE_PARAM === '1') return true; if (LITE_PARAM === '0') return false;
+    var m = p && p.display && p.display.performance || 'auto';
+    if (m === 'lite') return true; if (m === 'full') return false;
+    return TV_BOX || slowFps;
+  }
+  // measure real frame rate for ~5s after start; if the box can't keep up, switch to lite
+  (function () { var n = 0, t0 = 0; function tick(t) { if (!t0) t0 = t; n++; if (t - t0 < 5000) requestAnimationFrame(tick); else if (n / ((t - t0) / 1000) < 40) { slowFps = true; if (state.payload && !document.documentElement.classList.contains('lite')) { document.documentElement.classList.add('lite'); if (state.built) { state.built = false; try { build(); } catch (e) {} } } } }
+    setTimeout(function () { requestAnimationFrame(tick); }, 4000); })();
   var stage = document.getElementById('stage');
   var state = { payload: null, pending: null, slides: [], index: -1, timer: null, online: navigator.onLine, cycle: 0, lang: 'both', built: false };
 
@@ -128,6 +140,7 @@
     if (f.heading) root.setProperty('--font-heading', "'" + f.heading + "', 'Arial Narrow', sans-serif");
     if (f.body) root.setProperty('--font-body', "'" + f.body + "', Arial, sans-serif");
     var d = p.display;
+    document.documentElement.classList.toggle('lite', isLite(p));
     stage.className = ['t-' + (d.transition || 'slide'), d.density === 'compact' ? 'dense' : '', p.branding.showPapelPicado === false && !fest ? 'no-papel' : '',
       fest ? 'festive theme-' + t.base : 'theme-classic', t.custom ? 'theme-custom' : '', 'lang-' + state.lang].join(' ');
   }
@@ -245,12 +258,14 @@
     var cols = kind === 'petals' ? ['#FF9F1C', '#FFB703', '#F77F00', '#E4007C'] : kind === 'confetti' ? ['#CE1126', '#FFFFFF', '#2BB673', '#E8B05F']
       : kind === 'hearts' ? ['#FF8FAB', '#E5383B', '#FFC2D1', '#FFFFFF'] : kind === 'leaves' ? ['#C0392B', '#F4A259', '#E9C46A', '#A0522D', '#8C9A3B']
       : kind === 'pastel' ? ['#FFB5C2', '#FFE066', '#B8F2E6', '#C3B1E1', '#A0E7A0'] : ['rgba(255,255,255,.88)'];
-    var n = kind === 'snow' ? 95 : kind === 'hearts' || kind === 'leaves' ? 34 : 60;
+    var LITE = document.documentElement.classList.contains('lite');
+    var n = kind === 'snow' ? 95 : kind === 'hearts' || kind === 'leaves' ? 34 : 60; if (LITE) n = Math.round(n * 0.45);
+    var STEP = LITE ? 66 : 33;
     var flakes = []; for (var i = 0; i < n; i++) { var big = Math.random() < 0.25; flakes.push({ x: Math.random() * 1920, y: Math.random() * 1080, r: big ? 5 + Math.random() * 5 : 1.8 + Math.random() * 3, v: big ? 0.9 + Math.random() * 0.8 : 0.5 + Math.random() * 0.8, p: Math.random() * 6.28, a: Math.random() * 6.28, c: cols[i % cols.length] }); }
     var last = 0;
     function frame(t) {
       snowRAF = requestAnimationFrame(frame);
-      if (t - last < 33) return; last = t; // ~30 fps keeps streaming boxes cool
+      if (t - last < STEP) return; last = t; // ~30 fps keeps streaming boxes cool
       ctx.clearRect(0, 0, 1920, 1080);
       if (kind === 'snow') ctx.fillStyle = cols[0], ctx.beginPath();
       for (var k = 0; k < flakes.length; k++) {
